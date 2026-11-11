@@ -36,6 +36,7 @@
 </ul>
 <p>Maintained browser assets use clean, unversioned URLs. The static server sends <code>Cache-Control: no-cache</code> and a content ETag, so each load revalidates the file, unchanged files return <code>304 Not Modified</code>, and deployments do not require a manual <code>?v=N</code> cache-busting cascade.</p>
 <h2>Requirements and startup</h2>
+<p><code>public/startup-recovery.js</code> loads independently before the application module. Startup failures use session-scoped retry counts with 2/5/10-second delays, wait while offline, and expose manual recovery after three attempts. Critical startup requests time out after 20 seconds. HTTP 401 clears an expired session; temporary network/server failures preserve the saved token. Successful startup removes the recovery handlers and timers.</p>
 <p>Runtime requirements:</p>
 <ul>
 <li>Node.js 18 or newer</li>

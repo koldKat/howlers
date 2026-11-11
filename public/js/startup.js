@@ -12,9 +12,9 @@
   }
 
   async function jsonRequest(url, headers = {}) {
-    const response = await fetch(url, { headers });
+    const response = await fetch(url, { headers, signal: AbortSignal.timeout(20000) });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || 'Заявката е неуспешна.');
+    if (!response.ok) { const error = new Error(data.error || 'Заявката е неуспешна.'); error.status = response.status; throw error; }
     return data;
   }
 

@@ -1548,3 +1548,6 @@ body.editor-open, body.profile-open { overflow: hidden; }
   .confirm-actions { flex-direction: column-reverse; }
   #confirm-cancel, #confirm-ok { width: 100%; text-align: center; }
 }
+
+/* Keep startup recovery inactive until a retry is needed. */
+#app-startup-retry[hidden] { display: none !important; }

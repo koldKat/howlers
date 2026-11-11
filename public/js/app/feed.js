@@ -99,13 +99,14 @@ export function createFeedController(els, { feedLoader, onKids, onProfileState, 
   async function loadPublicFeed(preloaded = null) {
     feedLoader.show(t('feed_loading'));
     try {
-      const result = preloaded || await fetch(pageUrl('/api/feed', 0)).then(response => {
+      const result = preloaded || await fetch(pageUrl('/api/feed', 0), { signal: globalThis.appStartup?.pending ? AbortSignal.timeout(20000) : undefined }).then(response => {
         if (!response.ok) throw new Error('Feed request failed');
         return response.json();
       });
       renderPublicFeed(result.entries || [], result.page);
       return result;
-    } catch {
+    } catch (error) {
+      if (globalThis.appStartup?.pending) throw error;
       renderPublicFeed([], null);
       return null;
     }

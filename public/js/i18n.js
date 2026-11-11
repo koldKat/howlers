@@ -5,7 +5,7 @@ let locale = DEFAULT;
 let strings = {};
 
 async function loadStrings(lang) {
-  const res = await fetch(`/locales/${lang}.json`);
+  const res = await fetch(`/locales/${lang}.json`, { signal: AbortSignal.timeout(20000) });
   if (!res.ok) throw new Error(`Езиковият файл не може да бъде зареден: ${lang}`);
   return res.json();
 }

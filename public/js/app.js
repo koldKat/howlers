@@ -426,7 +426,8 @@ async function boot() {
   }
   try {
     await hydrateApp();
-  } catch {
+  } catch (error) {
+    if (error.status !== 401) throw error;
     clearToken();
     setAuthState(false);
     const feed = await feedController.loadPublicFeed(await takeStartupData(false));
@@ -547,4 +548,4 @@ els.postPhotoPreview.addEventListener('click', event => {
 });
 
 resetForm();
-boot();
+boot().then(() => globalThis.appStartup?.ready()).catch(() => globalThis.appStartup?.fail());

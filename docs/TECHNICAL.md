@@ -17,6 +17,8 @@ Maintained browser assets use clean, unversioned URLs. The static server sends `
 
 ## Requirements and startup
 
+`public/startup-recovery.js` loads independently before the application module. Startup failures use session-scoped retry counts with 2/5/10-second delays, wait while offline, and expose manual recovery after three attempts. Critical startup requests time out after 20 seconds. HTTP 401 clears an expired session; temporary network/server failures preserve the saved token. Successful startup removes the recovery handlers and timers.
+
 Runtime requirements:
 
 - Node.js 18 or newer
