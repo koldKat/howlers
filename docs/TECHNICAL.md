@@ -105,7 +105,7 @@ Browser code:
 - `public/locales/bg.json`: Bulgarian strings
 - `public/admin.html`, `public/js/admin.js`, `public/js/admin/*`, `public/css/admin.css`: admin panel
 
-The page footer follows the Gamebooks and games-app family branding: **koldKat productions** followed by a copyright year. It reuses the page grid but occupies only the feed column, so its text is centered under the feed rather than the viewport. Dark burnt orange and slate text keep the notice readable over the grass band. `COPYRIGHT_START_YEAR` is defined in `public/js/app/constants.js`; the browser keeps `2026` during the starting year and automatically expands it to a normal-hyphen year range later.
+The page footer follows the Gamebooks and games-app family branding: **koldKat productions** followed by a copyright year. It reuses the page grid but occupies only the feed column, so its text is centered under the feed rather than the viewport. Dark burnt orange and slate text keep the notice readable over the grass band. `COPYRIGHT_START_YEAR` is defined in `public/js/app/constants.js`; the browser keeps `2026` during the starting year and automatically expands it to a normal-hyphen year range later. The page uses a column flex layout so the footer rests at the bottom of the viewport when content is short and follows the content when the page is longer.
 
 The sticky `.site-nav` retains its translucent decorative gradient over an opaque sky-colored base. The opaque base prevents feed cards and text from showing through the navigation controls while the document scrolls.
 
