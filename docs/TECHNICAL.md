@@ -73,7 +73,7 @@ Server composition:
 - `server/image-validation.js`: raster data URL size and signature checks
 - `server/howler-validation.js`: entry normalization and validation
 - `server/inline-content.js`: safe server-side formatting and SVG emoticon rendering for direct pages and print export
-- `server/backup.js`: hourly ZIP creation and 14-day retention
+- `server/backup.js`: daily ZIP creation and 30-day retention
 - `server/routes/session.js`: registration, login, password reset, logout, state, export, and SSE handlers
 - `server/routes/profile.js`: profile, avatar, and password handlers
 - `server/routes/families.js`: child and family-invitation handlers

@@ -7,7 +7,6 @@ const db = require('./db');
 const {
   APP_ROOT,
   BACKUP_DIR,
-  BACKUP_INTERVAL_MS,
   BACKUP_RETENTION_MS,
   BACKUPS_DISABLED,
 } = require('./config');
@@ -16,8 +15,7 @@ function formatBackupStamp(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
-  const hour = String(date.getHours()).padStart(2, '0');
-  return `${year}-${month}-${day}_${hour}-00-00`;
+  return `${year}-${month}-${day}`;
 }
 
 function ensureBackupDir() {
@@ -28,7 +26,7 @@ function pruneOldBackups(now = Date.now()) {
   if (!fs.existsSync(BACKUP_DIR)) return 0;
   let removed = 0;
   for (const name of fs.readdirSync(BACKUP_DIR)) {
-    if (!name.endsWith('.zip') && !name.endsWith('.sqlite')) continue;
+    if (!/^database-\d{4}-\d{2}-\d{2}(?:_\d{2}-00-00)?\.(zip|sqlite)$/.test(name)) continue;
     const filePath = path.join(BACKUP_DIR, name);
     const stat = fs.statSync(filePath);
     if (now - stat.mtimeMs <= BACKUP_RETENTION_MS) continue;
@@ -66,14 +64,13 @@ function runScheduledBackup() {
 
 function scheduleDatabaseBackups() {
   if (BACKUPS_DISABLED) return;
-  const now = Date.now();
-  const msUntilNextHour = BACKUP_INTERVAL_MS - (now % BACKUP_INTERVAL_MS);
-  const kickoff = setTimeout(() => {
-    runScheduledBackup();
-    const interval = setInterval(runScheduledBackup, BACKUP_INTERVAL_MS);
-    interval.unref();
-  }, msUntilNextHour);
-  kickoff.unref();
+  function nextDay() {
+    const now = new Date(), next = new Date(now);
+    next.setHours(24, 0, 0, 0);
+    const timer = setTimeout(() => { runScheduledBackup(); nextDay(); }, next.getTime() - now.getTime());
+    timer.unref();
+  }
+  nextDay();
 }
 
 module.exports = {
