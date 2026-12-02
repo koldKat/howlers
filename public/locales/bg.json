@@ -267,6 +267,8 @@
   "panel_kids_title": "Нашите деца",
   "mobile_family_settings": "Семейни настройки",
   "panel_kids_empty": "Все още няма добавени деца.",
+  "kids_add_name": "Име на детето",
+  "kids_add_dob": "Дата на раждане",
   "kids_add_placeholder_name": "Име или прякор",
   "kids_add_btn": "Добави",
   "kids_error_name_required": "Трябва да въведеш име.",

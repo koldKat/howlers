@@ -1376,8 +1376,17 @@ body.editor-open, body.profile-open { overflow: hidden; }
 .kid-delete-btn:hover { color: #c44b63; background: rgba(196, 75, 99, 0.09); }
 .kid-panel-empty { color: var(--muted); font-size: 0.86rem; padding: 0.3rem 0 0.6rem; }
 .kid-add-form { display: flex; gap: 0.35rem; margin-top: 0.5rem; flex-wrap: wrap; justify-content: flex-end; }
-.kid-add-form > input[type="text"] { flex: 1; min-width: 9rem; }
-.kid-add-form .date-input-control { width: 8.8rem; }
+.kid-add-field {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.82rem;
+}
+.kid-add-field label {
+  color: var(--muted);
+  font-weight: 700;
+}
+.kid-add-name { flex: 1; min-width: 9rem; }
+.kid-add-dob { width: 8.8rem; }
 .kid-add-form button { margin-left: auto; }
 
 /* ── Responsive ── */
@@ -1473,7 +1482,7 @@ body.editor-open, body.profile-open { overflow: hidden; }
     width: 100%;
     text-align: center;
   }
-  .kid-add-form .date-input-control,
+  .kid-add-dob,
   .kid-add-form > button {
     width: 100%;
   }

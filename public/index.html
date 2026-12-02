@@ -141,14 +141,20 @@
         </div>
         <div id="kids-panel-list"></div>
         <form class="kid-add-form" id="kid-add-form" autocomplete="off">
-          <input type="text" id="kid-name-input" maxlength="60"
-            data-i18n-placeholder="kids_add_placeholder_name" placeholder="Име или прякор">
-          <span class="date-input-control">
-            <input type="text" id="kid-dob-input" data-date-picker inputmode="numeric" maxlength="10" autocomplete="off" placeholder="дд/мм/гггг" aria-label="Дата на раждане във формат дд/мм/гггг">
-            <button class="date-picker-trigger" type="button" aria-label="Отвори календара" data-date-picker-trigger>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2Z"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
-            </button>
-          </span>
+          <div class="kid-add-field kid-add-name">
+            <label for="kid-name-input" data-i18n="kids_add_name">Име на детето</label>
+            <input type="text" id="kid-name-input" maxlength="60"
+              data-i18n-placeholder="kids_add_placeholder_name" placeholder="Име или прякор">
+          </div>
+          <div class="kid-add-field kid-add-dob">
+            <label for="kid-dob-input" data-i18n="kids_add_dob">Дата на раждане</label>
+            <span class="date-input-control">
+              <input type="text" id="kid-dob-input" data-date-picker inputmode="numeric" maxlength="10" autocomplete="off" placeholder="дд/мм/гггг">
+              <button class="date-picker-trigger" type="button" aria-label="Отвори календара" data-date-picker-trigger>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2Z"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+              </button>
+            </span>
+          </div>
           <button type="submit" class="primary-btn small-btn" data-i18n="kids_add_btn">Добави</button>
         </form>
         <div id="kid-add-error" class="inline-error"></div>
