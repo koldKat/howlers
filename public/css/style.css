@@ -329,9 +329,8 @@ select {
   border: 1px solid var(--line);
   border-radius: 24px;
   padding: 0.72rem;
-  background: linear-gradient(180deg, rgba(255, 252, 247, 0.9), rgba(255, 245, 225, 0.9));
+  background: linear-gradient(180deg, rgba(255, 252, 247, 0.97), rgba(255, 245, 225, 0.97));
   box-shadow: var(--shadow), inset 0 0 0 4px rgba(255, 255, 255, 0.24);
-  backdrop-filter: blur(10px);
 }
 .sidebar-stats-panel { background: linear-gradient(180deg, rgba(229, 247, 255, 0.92), rgba(206, 238, 255, 0.9)); }
 .guest-promo-panel {
@@ -544,7 +543,6 @@ select {
   width: 64px;
   height: 64px;
   overflow: visible;
-  filter: drop-shadow(0 7px 12px rgba(130, 82, 8, 0.2));
 }
 .feed-loading-spoke {
   opacity: 0;
@@ -651,8 +649,7 @@ select {
 }
 body:has(.post-detail-dialog[data-server-rendered][open]) { overflow: hidden; }
 .post-detail-dialog::backdrop {
-  background: rgba(68, 83, 108, 0.42);
-  backdrop-filter: blur(10px);
+  background: rgba(68, 83, 108, 0.58);
 }
 .image-viewer-dialog {
   width: fit-content;
@@ -667,7 +664,7 @@ body:has(.post-detail-dialog[data-server-rendered][open]) { overflow: hidden; }
   color: var(--text);
   box-shadow: 0 24px 70px rgba(68, 83, 108, 0.3), inset 0 0 0 3px rgba(255, 255, 255, 0.45);
 }
-.image-viewer-dialog::backdrop { background: rgba(68, 83, 108, 0.5); backdrop-filter: blur(8px); }
+.image-viewer-dialog::backdrop { background: rgba(68, 83, 108, 0.62); }
 .image-viewer-close { position: absolute; top: 0.7rem; right: 0.7rem; z-index: 1; background: rgba(255, 250, 240, 0.94); box-shadow: 0 3px 12px rgba(68, 83, 108, 0.22); }
 #image-viewer-image { display: block; width: auto; height: auto; max-width: calc(100vw - 42px); max-height: calc(100vh - 42px); margin: 0 auto; border-radius: 14px; object-fit: contain; }
 
@@ -697,7 +694,7 @@ body:has(.post-detail-dialog[data-server-rendered][open]) { overflow: hidden; }
   color: var(--text);
   box-shadow: 0 24px 70px rgba(68, 83, 108, 0.3), inset 0 0 0 3px rgba(255, 255, 255, 0.4);
 }
-.date-picker-dialog::backdrop { background: rgba(68, 83, 108, 0.38); backdrop-filter: blur(7px); }
+.date-picker-dialog::backdrop { background: rgba(68, 83, 108, 0.54); }
 .date-picker-head { display: grid; grid-template-columns: 2rem 1fr 2rem 2rem; align-items: center; gap: 0.35rem; margin-bottom: 0.6rem; }
 .date-picker-head strong { text-align: center; text-transform: capitalize; color: #795020; }
 .date-picker-nav { width: 2rem; height: 2rem; border-radius: 10px; background: rgba(87, 185, 255, 0.16); color: #286a91; font-size: 1.35rem; }
@@ -1064,8 +1061,7 @@ body.post-detail-open { overflow: hidden; }
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background: rgba(89, 109, 138, 0.28);
-  backdrop-filter: blur(10px);
+  background: rgba(89, 109, 138, 0.52);
 }
 
 /* ── Confirm overlay ── */
@@ -1076,8 +1072,7 @@ body.post-detail-open { overflow: hidden; }
   z-index: 3000;
   align-items: center;
   justify-content: center;
-  background: rgba(89, 109, 138, 0.24);
-  backdrop-filter: blur(10px);
+  background: rgba(89, 109, 138, 0.46);
 }
 #confirm-overlay.active { display: flex; }
 #confirm-dialog {
@@ -1109,8 +1104,7 @@ body.post-detail-open { overflow: hidden; }
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background: rgba(89, 109, 138, 0.28);
-  backdrop-filter: blur(10px);
+  background: rgba(89, 109, 138, 0.52);
 }
 #editor-overlay.active { display: flex; }
 #editor-dialog {
@@ -1140,8 +1134,7 @@ body.editor-open, body.profile-open { overflow: hidden; }
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background: rgba(89, 109, 138, 0.28);
-  backdrop-filter: blur(10px);
+  background: rgba(89, 109, 138, 0.52);
 }
 .profile-card {
   width: min(420px, calc(100vw - 32px));

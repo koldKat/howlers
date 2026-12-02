@@ -407,8 +407,7 @@ tbody tr:hover td { background: rgba(255,248,225,0.6); }
   z-index: 3000;
   align-items: center;
   justify-content: center;
-  background: rgba(89, 109, 138, 0.24);
-  backdrop-filter: blur(10px);
+  background: rgba(89, 109, 138, 0.46);
 }
 #confirm-overlay.active { display: flex; }
 #confirm-dialog {
