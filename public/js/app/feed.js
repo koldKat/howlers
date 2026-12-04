@@ -16,8 +16,16 @@ export function createFeedController(els, { feedLoader, onKids, onProfileState, 
   let publicFeedPage = null;
   let renderTimer = null;
   let requestSequence = 0;
-  let loadingPage = false;
-  let releaseFeedPhotos = () => {};
+  let pendingRequest = null;
+  let retryPage = null;
+  let displayedKey = null;
+  let displayedCount = 0;
+  let photoCleanups = [];
+  const observer = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver(records => {
+        if (records.some(record => record.isIntersecting)) loadNextPage();
+      }, { rootMargin: '240px 0px' })
+    : null;
 
   function formatDateTimeFromUnix(value) {
     return value ? new Date(Number(value) * 1000).toLocaleString('bg-BG') : t('date_na');
@@ -31,9 +39,9 @@ export function createFeedController(els, { feedLoader, onKids, onProfileState, 
     return !latestState?.viewer || (!query() && latestState.summary?.total === 0);
   }
 
-  function pageUrl(path, offset) {
+  function pageUrl(path, offset, search = query()) {
     const params = new URLSearchParams({ offset: String(offset || 0) });
-    if (query()) params.set('q', query());
+    if (search) params.set('q', search);
     return `${path}?${params}`;
   }
 
@@ -66,80 +74,111 @@ export function createFeedController(els, { feedLoader, onKids, onProfileState, 
       : `<span class="data-chip">${escapeHtml(t('no_data_chip'))}</span>`;
   }
 
-  function renderPagination(page) {
-    const totalPages = page?.limit ? Math.ceil(page.total / page.limit) : 0;
-    els.feedPagination.hidden = totalPages <= 1;
-    els.feedPagePrevious.disabled = loadingPage || !page?.hasPrevious;
-    els.feedPageNext.disabled = loadingPage || !page?.hasMore;
-    els.feedPageStatus.textContent = totalPages
-      ? t('feed_page_status', {
-          page: Math.floor(page.offset / page.limit) + 1,
-          pages: totalPages,
-        })
-      : '';
+  function feedKey() {
+    return JSON.stringify([usesPublicFeed() ? 'public' : latestState.viewer.id, query()]);
   }
 
-  function scrollToPageTop() {
-    requestAnimationFrame(() => {
-      els.feedList.scrollIntoView({ behavior: 'auto', block: 'start' });
+  function currentPage() {
+    return usesPublicFeed() ? publicFeedPage : latestState?.entriesPage;
+  }
+
+  function renderLoadMore() {
+    observer?.disconnect();
+    const loading = !!pendingRequest;
+    const mayLoad = !renderTimer && displayedKey === feedKey() && currentPage()?.hasMore;
+    els.feedLoadStatus.textContent = loading ? t('feed_loading') : '';
+    els.feedLoadButton.textContent = t(retryPage ? 'feed_retry' : 'feed_load_more');
+    els.feedLoadButton.hidden = loading || (!retryPage && (!mayLoad || !!observer));
+    els.feedLoadMore.hidden = !(loading || retryPage || mayLoad);
+    if (!loading && !retryPage && mayLoad) observer?.observe(els.feedLoadMore);
+  }
+
+  function releasePhotos() {
+    for (const cleanup of photoCleanups) cleanup();
+    photoCleanups = [];
+  }
+
+  function writeCards(entries, editable, append) {
+    if (append) {
+      if (entries.length) {
+        const batch = document.createElement('template');
+        batch.innerHTML = entries.map(entry => entryCard(entry, editable)).join('');
+        photoCleanups.push(activateDeferredPhotos(batch.content, { eagerFirst: false }));
+        els.feedList.append(batch.content);
+      }
+    } else {
+      releasePhotos();
+      els.feedList.innerHTML = entries.length
+        ? entries.map((entry, index) => entryCard(entry, editable, index === 0)).join('')
+        : `<div class="empty-state">${escapeHtml(query() ? t('empty_no_filter_match') : t('feed_empty'))}</div>`;
+      photoCleanups.push(activateDeferredPhotos(els.feedList));
+    }
+    displayedKey = feedKey();
+    displayedCount = append ? displayedCount + entries.length : entries.length;
+    renderLoadMore();
+  }
+
+  function mergeEntries(previous, batch) {
+    const seen = new Set(previous.map(entry => entry.id));
+    return batch.filter(entry => {
+      if (seen.has(entry.id)) return false;
+      seen.add(entry.id);
+      return true;
     });
   }
 
-  function renderPublicFeed(entries = latestFeed, page = publicFeedPage) {
-    latestFeed = Array.isArray(entries) ? entries : [];
+  function renderPublicFeed(entries = latestFeed, page = publicFeedPage, append = false) {
+    const batch = append ? mergeEntries(latestFeed, entries) : entries;
+    latestFeed = append ? [...latestFeed, ...batch] : batch;
     publicFeedPage = page || null;
-    releaseFeedPhotos();
-    els.feedList.innerHTML = latestFeed.length
-      ? latestFeed.map((entry, index) => entryCard(entry, false, index === 0)).join('')
-      : `<div class="empty-state">${escapeHtml(query() ? t('empty_no_filter_match') : t('feed_empty'))}</div>`;
-    releaseFeedPhotos = activateDeferredPhotos(els.feedList);
-    renderPagination(publicFeedPage);
+    writeCards(batch, false, append);
+  }
+
+  function renderArchive(entries, page, append = false) {
+    const previous = latestState.entries || [];
+    const batch = append ? mergeEntries(previous, entries) : entries;
+    const all = append ? [...previous, ...batch] : batch;
+    latestState = { ...latestState, entries: all, entriesPage: page };
+    const total = latestState.summary.total;
+    els.archiveKicker.textContent = query()
+      ? t('archive_kicker_search', { shown: all.length, total: page?.total || 0 })
+      : t(total === 1 ? 'archive_kicker_all_one' : 'archive_kicker_all_many', { total });
+    writeCards(batch, true, append);
   }
 
   async function loadPublicFeed(preloaded = null) {
+    cancelRequest();
+    const sequence = requestSequence;
     feedLoader.show(t('feed_loading'));
     try {
       const result = preloaded || await fetch(pageUrl('/api/feed', 0), { signal: globalThis.appStartup?.pending ? AbortSignal.timeout(20000) : undefined }).then(response => {
         if (!response.ok) throw new Error('Feed request failed');
         return response.json();
       });
+      if (sequence !== requestSequence) return null;
       renderPublicFeed(result.entries || [], result.page);
       return result;
     } catch (error) {
+      if (sequence !== requestSequence) return null;
       if (globalThis.appStartup?.pending) throw error;
       renderPublicFeed([], null);
+      retryPage = { offset: 0, targetCount: 0 };
+      renderLoadMore();
       return null;
     }
   }
 
-  function render(state, { searchResult = false } = {}) {
-    if (!searchResult) {
-      requestSequence += 1;
-      loadingPage = false;
-    }
-    const previousState = latestState;
-    const previousPublicOffset = publicFeedPage?.offset || 0;
-    const preservePublicPage = !query()
-      && state.viewer
-      && state.summary?.total === 0
-      && previousState?.viewer
-      && previousPublicOffset > 0
-      && !searchResult;
-    if (query() && state.viewer && !searchResult) {
-      if (previousState?.viewer) {
-        state = { ...state, entries: previousState.entries, entriesPage: previousState.entriesPage };
-      }
-      scheduleRender(0, previousState?.entriesPage?.offset || 0);
-    } else if (state.viewer && previousState?.viewer && previousState.entriesPage?.offset > 0 && !searchResult) {
-      state = { ...state, entries: previousState.entries, entriesPage: previousState.entriesPage };
-      scheduleRender(0, previousState.entriesPage.offset);
-    } else if (preservePublicPage) {
-      scheduleRender(0, previousPublicOffset);
-    }
+  function render(state) {
+    cancelRequest();
+    const previousEntries = latestState?.entries || [];
+    const previousPage = latestState?.entriesPage;
+    const incomingEntries = state.entries || [];
+    const incomingPage = state.entriesPage;
     latestState = state;
-    if (state.publicFeed && !preservePublicPage) {
-      latestFeed = Array.isArray(state.publicFeed) ? state.publicFeed : [];
-      publicFeedPage = state.publicFeedPage || null;
+    const preserve = displayedKey === feedKey() && displayedCount > (currentPage()?.limit || state.publicFeedPage?.limit || 0);
+    if ((!usesPublicFeed() && query()) || preserve) {
+      if (!usesPublicFeed()) latestState = { ...state, entries: previousEntries, entriesPage: previousPage };
+      scheduleRender(0, preserve ? displayedCount : 0);
     }
     if (state.viewer) onViewer(state.viewer);
     onProfileState(state);
@@ -170,88 +209,93 @@ export function createFeedController(els, { feedLoader, onKids, onProfileState, 
     renderChips(els.kidsStrip, state.summary.kidsBreakdown || [], item => `${item.childName} ${item.total}`);
     if (state.kids) onKids(state.kids);
 
-    const ownEntries = state.entries || [];
-    const publicFallback = !query() && state.summary.total === 0;
-    if (publicFallback) {
+    if (renderTimer) return;
+    if (usesPublicFeed()) {
       els.archiveKicker.textContent = '';
-      renderPublicFeed();
-      return;
+      renderPublicFeed(state.publicFeed || [], state.publicFeedPage);
+    } else {
+      renderArchive(incomingEntries, incomingPage);
     }
-
-    const page = state.entriesPage;
-    els.archiveKicker.textContent = query()
-      ? t('archive_kicker_search', { shown: ownEntries.length, total: page?.total || 0 })
-      : t(state.summary.total === 1 ? 'archive_kicker_all_one' : 'archive_kicker_all_many', {
-          total: state.summary.total,
-        });
-    releaseFeedPhotos();
-    els.feedList.innerHTML = ownEntries.length
-      ? ownEntries.map((entry, index) => entryCard(entry, true, index === 0)).join('')
-      : `<div class="empty-state">${escapeHtml(query() ? t('empty_no_filter_match') : t('feed_empty'))}</div>`;
-    releaseFeedPhotos = activateDeferredPhotos(els.feedList);
-    renderPagination(page);
   }
 
-  async function loadPage(offset = 0, { scroll = false } = {}) {
+  function cancelRequest() {
+    requestSequence++;
+    pendingRequest?.abort();
+    pendingRequest = null;
+    retryPage = null;
+    clearTimeout(renderTimer);
+    renderTimer = null;
+  }
+
+  async function loadPage(offset = 0, targetCount = 0) {
+    if (pendingRequest) return;
     const authenticatedArchive = !usesPublicFeed();
-    const page = authenticatedArchive ? latestState?.entriesPage : publicFeedPage;
+    const key = feedKey();
+    const search = query();
     const sequence = ++requestSequence;
-    loadingPage = true;
-    renderPagination(page);
+    const controller = new AbortController();
+    pendingRequest = controller;
+    retryPage = null;
+    renderLoadMore();
+    const fetchBatch = at => {
+      if (authenticatedArchive) return apiFetch(pageUrl('/api/howlers', at, search), { signal: controller.signal });
+      return fetch(pageUrl('/api/feed', at, search), { signal: controller.signal }).then(response => {
+        if (!response.ok) throw new Error('Feed request failed');
+        return response.json();
+      });
+    };
     try {
-      const result = authenticatedArchive
-        ? await apiFetch(pageUrl('/api/howlers', offset))
-        : await fetch(pageUrl('/api/feed', offset)).then(response => {
-            if (!response.ok) throw new Error('Feed request failed');
-            return response.json();
-          });
-      if (sequence !== requestSequence) return;
-      if (!result.entries?.length && offset > 0 && result.page?.total > 0) {
-        const lastOffset = Math.floor((result.page.total - 1) / result.page.limit) * result.page.limit;
-        loadingPage = false;
-        return loadPage(lastOffset, { scroll });
+      let { entries, page } = await fetchBatch(offset);
+      entries = entries || [];
+      while (offset === 0 && entries.length < targetCount && page?.hasMore && sequence === requestSequence) {
+        const nextOffset = page.nextOffset;
+        const next = await fetchBatch(nextOffset);
+        entries.push(...mergeEntries(entries, next.entries || []));
+        page = next.page;
+        if (page?.nextOffset <= nextOffset) break;
       }
-      if (authenticatedArchive) {
-        latestState = { ...latestState, entries: result.entries || [], entriesPage: result.page };
-        render(latestState, { searchResult: true });
-      } else {
-        renderPublicFeed(result.entries || [], result.page);
-      }
-      if (scroll) scrollToPageTop();
+      if (sequence !== requestSequence || key !== feedKey()) return;
+      if (offset > 0 && page?.hasMore && page.nextOffset <= offset) page = { ...page, hasMore: false };
+      if (authenticatedArchive) renderArchive(entries, page, offset > 0);
+      else renderPublicFeed(entries, page, offset > 0);
     } catch {
-      if (offset === 0 && !authenticatedArchive) renderPublicFeed([], null);
+      if (sequence === requestSequence) retryPage = { offset, targetCount };
     } finally {
       if (sequence === requestSequence) {
-        loadingPage = false;
-        renderPagination(authenticatedArchive ? latestState?.entriesPage : publicFeedPage);
+        pendingRequest = null;
+        renderLoadMore();
       }
     }
   }
 
-  function scheduleRender(delay = 180, offset = 0) {
-    if (!latestState) return;
-    requestSequence += 1;
-    loadingPage = false;
-    if (renderTimer) clearTimeout(renderTimer);
+  function scheduleRender(delay = 180, targetCount = 0) {
+    cancelRequest();
     renderTimer = setTimeout(() => {
       renderTimer = null;
-      loadPage(offset);
+      loadPage(0, targetCount);
     }, delay);
+    renderLoadMore();
+  }
+
+  function loadNextPage() {
+    if (pendingRequest || renderTimer || retryPage || displayedKey !== feedKey()) return;
+    const page = currentPage();
+    if (page?.hasMore && page.nextOffset > (page.offset || 0)) loadPage(page.nextOffset);
   }
 
   function handlePublicUpdate(entries, page) {
-    requestSequence += 1;
-    loadingPage = false;
-    if (query()) {
-      loadPage(0);
-      return;
-    }
-    if (publicFeedPage?.offset > 0) {
-      loadPage(publicFeedPage.offset);
+    cancelRequest();
+    if (query() || (displayedKey === feedKey() && displayedCount > (page?.limit || 0))) {
+      scheduleRender(0, displayedKey === feedKey() ? displayedCount : 0);
       return;
     }
     renderPublicFeed(entries, page);
   }
+
+  els.feedLoadButton.addEventListener('click', () => {
+    if (retryPage) loadPage(retryPage.offset, retryPage.targetCount);
+    else loadNextPage();
+  });
 
   function findEntry(id) {
     const numericId = Number(id);
@@ -265,23 +309,16 @@ export function createFeedController(els, { feedLoader, onKids, onProfileState, 
       latestState = null;
       latestFeed = [];
       publicFeedPage = null;
-      releaseFeedPhotos();
-      releaseFeedPhotos = () => {};
+      cancelRequest();
+      displayedKey = null;
+      displayedCount = 0;
+      releasePhotos();
       els.searchInput.value = '';
-      requestSequence += 1;
-      renderPagination(null);
+      renderLoadMore();
     },
     currentState: () => latestState,
     findEntry,
     handlePublicUpdate,
-    nextPage: () => {
-      const page = usesPublicFeed() ? publicFeedPage : latestState?.entriesPage;
-      if (!loadingPage && page?.hasMore) loadPage(page.nextOffset, { scroll: true });
-    },
-    previousPage: () => {
-      const page = usesPublicFeed() ? publicFeedPage : latestState?.entriesPage;
-      if (!loadingPage && page?.hasPrevious) loadPage(page.previousOffset, { scroll: true });
-    },
     loadPublicFeed,
     render,
     scheduleRender,

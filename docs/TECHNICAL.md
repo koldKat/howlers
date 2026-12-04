@@ -265,7 +265,7 @@ Tokens are stored in browser `localStorage`. Deployments should use HTTPS when a
 - `GET /sitemap.xml`: root page plus up to 50,000 public entry URLs
 - `GET /robots.txt`: crawler rules and sitemap address
 
-Authenticated state contains `app`, `viewer`, a lightweight `profile` identity, `attention`, `summary`, the first `entries` page with `entriesPage`, `kids`, and a public fallback page only when the private archive is empty. Full family members and invitation lists are loaded from `/api/profile` only when the profile dialog opens. Logged-in startup requests `/api/state` directly instead of serially requesting `/api/me` first. Guest SSE state contains `app`, `publicFeed`, and `publicFeedPage`.
+Authenticated state contains `app`, `viewer`, a lightweight `profile` identity, `attention`, `summary`, the first `entries` page with `entriesPage`, `kids`, and a public fallback page only when the private archive is empty. Full family members and invitation lists are loaded from `/api/profile` only when the profile dialog opens. Logged-in startup requests `/api/state` directly instead of serially requesting `/api/me` first. Guest SSE state contains `app`, `publicFeed`, and `publicFeedPage`. The client appends the next batch from the public feed or archive endpoint as the end of the list approaches the viewport. Changing the search cancels the previous request and loads the first matching batch.
 
 ### Entries and children
 

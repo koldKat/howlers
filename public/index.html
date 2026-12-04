@@ -82,11 +82,10 @@
           <button id="app-startup-retry" class="ghost-btn small-btn" type="button" hidden>Опитай отново</button>
         </div>
       </div>
-      <nav id="feed-pagination" class="feed-pagination" aria-label="Страници" hidden>
-        <button id="feed-page-previous" class="ghost-btn feed-page-button" type="button" data-i18n="feed_page_previous">Предишна</button>
-        <span id="feed-page-status" class="feed-page-status" aria-live="polite"></span>
-        <button id="feed-page-next" class="ghost-btn feed-page-button" type="button" data-i18n="feed_page_next">Следваща</button>
-      </nav>
+      <div id="feed-load-more" class="feed-load-more" hidden>
+        <span id="feed-load-status" role="status"></span>
+        <button id="feed-load-button" class="ghost-btn small-btn" type="button" hidden>Още записи</button>
+      </div>
     </section>
 
     <aside id="feed-sidebar" style="display:none">

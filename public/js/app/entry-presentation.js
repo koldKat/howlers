@@ -65,7 +65,7 @@ export function renderEntryPhotos(entry, { eagerFirst = false } = {}) {
   }).join('')}</div>`;
 }
 
-export function activateDeferredPhotos(container) {
+export function activateDeferredPhotos(container, { eagerFirst = true } = {}) {
   const images = [...container.querySelectorAll('img[data-photo-src]')];
   if (!images.length) return () => {};
   const objectUrls = new Set();
@@ -98,11 +98,11 @@ export function activateDeferredPhotos(container) {
   }
 
   let observer = null;
-  const [firstImage, ...remainingImages] = images;
+  const firstImage = eagerFirst ? images.shift() : null;
   const loadRemaining = () => {
-    if (disposed || !remainingImages.length) return;
+    if (disposed || !images.length) return;
     if (!('IntersectionObserver' in window)) {
-      remainingImages.forEach(load);
+      images.forEach(load);
       return;
     }
     observer = new IntersectionObserver(entries => {
@@ -112,9 +112,9 @@ export function activateDeferredPhotos(container) {
         load(entry.target);
       }
     }, { rootMargin: '120px 0px' });
-    remainingImages.forEach(image => observer.observe(image));
+    images.forEach(image => observer.observe(image));
   };
-  load(firstImage);
+  if (firstImage) load(firstImage);
   loadRemaining();
 
   return () => {

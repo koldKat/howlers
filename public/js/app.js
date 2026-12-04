@@ -452,8 +452,6 @@ els.resetBtn.addEventListener('click', resetForm);
 els.deleteBtn.addEventListener('click', deleteEntry);
 
 els.searchInput.addEventListener('input', () => feedController.scheduleRender());
-els.feedPagePrevious.addEventListener('click', feedController.previousPage);
-els.feedPageNext.addEventListener('click', feedController.nextPage);
 
 els.feedList.addEventListener('click', async event => {
   const openLink = event.target.closest('[data-open-post-id]');

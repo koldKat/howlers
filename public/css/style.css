@@ -513,21 +513,15 @@ select {
 
 /* ── Feed entries ── */
 .stack-list { display: grid; gap: 7px; scroll-margin-top: calc(var(--nav-h) + 0.75rem); }
-.feed-pagination {
-  display: grid;
-  grid-template-columns: minmax(100px, 1fr) auto minmax(100px, 1fr);
-  align-items: center;
-  gap: 0.65rem;
+.feed-load-more {
+  min-height: 1px;
   padding-top: 0.65rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+  text-align: center;
 }
-.feed-pagination[hidden] { display: none; }
-.feed-page-button:first-child { justify-self: end; }
-.feed-page-button:last-child { justify-self: start; }
-.feed-page-status { color: var(--muted); font-size: 0.86rem; font-weight: 700; text-align: center; }
-@media (max-width: 480px) {
-  .feed-pagination { grid-template-columns: 1fr auto 1fr; gap: 0.4rem; }
-  .feed-page-button { min-width: 0; padding-inline: 0.65rem; }
-}
+.feed-load-more[hidden] { display: none; }
+.feed-load-more:has(#feed-load-status:empty):has(button[hidden]) { padding-top: 0; }
 .feed-loading {
   min-height: clamp(190px, 32vh, 310px);
   display: flex;

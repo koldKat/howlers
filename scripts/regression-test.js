@@ -121,14 +121,16 @@ async function main() {
   assert.match(result.body, /<meta name="description" content="Детски бисери, смешни детски реплики/);
   assert.match(result.body, /"@type":"WebSite"/);
   assert.match(result.body, /<script src="\/js\/domain\.js"><\/script>/);
-  assert.match(result.body, /<head>[\s\S]*<script src="\/js\/startup\.js"><\/script>[\s\S]*<script type="module" src="\/js\/app\.js"><\/script>[\s\S]*<\/head>/);
+  assert.match(result.body, /<head>[\s\S]*<script src="\/js\/startup\.js"><\/script>[\s\S]*<\/head>/);
+  assert.match(result.body, /<script type="module" src="\/js\/app\.js"><\/script>/);
   assert.match(result.body, /id="happened-on" data-date-picker[^>]*placeholder="дд\/мм\/гггг"/);
   assert.match(result.body, /id="kid-dob-input" data-date-picker[^>]*placeholder="дд\/мм\/гггг"/);
   assert.match(result.body, /id="date-picker-dialog"/);
   assert.match(result.body, /id="image-viewer-dialog"/);
-  assert.match(result.body, /id="feed-pagination"/);
-  assert.match(result.body, /id="feed-page-previous"/);
-  assert.match(result.body, /id="feed-page-next"/);
+  assert.match(result.body, /id="feed-load-more"/);
+  assert.match(result.body, /id="feed-load-status" role="status"/);
+  assert.match(result.body, /id="feed-load-button"/);
+  assert.doesNotMatch(result.body, /id="feed-pagination"/);
   assert.match(result.body, /id="post-photo-input"[^>]*multiple/);
   assert.match(result.body, /id="post-photo-preview" class="post-photo-preview-grid"/);
   assert.match(result.body, /<nav class="site-nav">[\s\S]*id="mobile-family-settings"[\s\S]*<\/nav>/);
@@ -233,12 +235,11 @@ async function main() {
   assert.equal(result.status, 200);
   assert.match(result.body, /export function createFeedController/);
   assert.match(result.body, /\/api\/howlers/);
-  assert.match(result.body, /nextPage:\s*\(\) =>/);
-  assert.match(result.body, /previousPage:\s*\(\) =>/);
-  assert.match(result.body, /function scrollToPageTop\(\)[\s\S]*requestAnimationFrame[\s\S]*scrollIntoView/);
-  assert.doesNotMatch(result.body, /mergeEntries|\.\.\.existing|append\s*=/);
+  assert.match(result.body, /new IntersectionObserver/);
+  assert.match(result.body, /function loadNextPage/);
+  assert.match(result.body, /feedList\.append\(batch\.content\)/);
   assert.match(result.body, /function usesPublicFeed/);
-  assert.match(result.body, /if \(!searchResult\) \{\s*requestSequence \+= 1/);
+  assert.match(result.body, /pendingRequest\?\.abort\(\)/);
   assert.match(result.body, /els\.searchInput\.value = ''/);
 
   result = await request('/js/app/entry-presentation.js', { raw: true });
