@@ -14,7 +14,7 @@ export function fmtUptime(seconds) {
   const parts = [];
   if (d) parts.push(d + 'д');
   if (h) parts.push(h + 'ч');
-  parts.push(m + 'мин');
+  if (!d && !h) parts.push(m + 'мин');
   return parts.join(' ');
 }
 

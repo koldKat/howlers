@@ -22,17 +22,22 @@ export function createConfirmDialog() {
   const confirmCancel   = document.getElementById('confirm-cancel');
   let confirmResolver   = null;
   let confirmBackdropPress = null;
+  let previousFocus = null;
 
   function askConfirm({ title = '', message = '', okLabel = 'Потвърди' } = {}) {
     confirmTitle.textContent   = title;
     confirmMessage.textContent = message;
     confirmOk.textContent      = okLabel;
+    previousFocus = document.activeElement;
     confirmOverlay.classList.add('active');
+    confirmCancel.focus();
     return new Promise(resolve => { confirmResolver = resolve; });
   }
 
   function closeConfirm(result) {
     confirmOverlay.classList.remove('active');
+    previousFocus?.focus();
+    previousFocus = null;
     if (confirmResolver) { confirmResolver(result); confirmResolver = null; }
   }
 
@@ -55,7 +60,12 @@ export function createConfirmDialog() {
   });
   confirmOverlay.addEventListener('pointercancel', () => { confirmBackdropPress = null; });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && confirmOverlay.classList.contains('active')) closeConfirm(false);
+    if (!confirmOverlay.classList.contains('active')) return;
+    if (e.key === 'Escape') closeConfirm(false);
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      (document.activeElement === confirmCancel ? confirmOk : confirmCancel).focus();
+    }
   });
 
   return { askConfirm, closeConfirm };

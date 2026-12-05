@@ -3,6 +3,19 @@ import { createConfirmDialog, createToast } from './admin/dialogs.js';
 
 const toast = createToast();
 const { askConfirm } = createConfirmDialog();
+const localeLabels = apiJson('/locales/bg.json').catch(() => ({}));
+const lastMarkup = new WeakMap();
+let labels = {};
+
+function updateMarkup(element, markup) {
+  if (lastMarkup.get(element) === markup) return;
+  element.innerHTML = markup;
+  lastMarkup.set(element, markup);
+}
+
+function labelFor(kind, key) {
+  return labels[`${kind}_${key}`] || key;
+}
 
 // ── State ────────────────────────────────────────────────────
 
@@ -23,23 +36,25 @@ async function loadStats() {
   document.getElementById('st-kids-val').textContent     = stats.totalKids;
   document.getElementById('st-sessions-val').textContent = stats.totalSessions;
   document.getElementById('st-uptime-val').textContent   = fmtUptime(stats.uptime);
-  document.getElementById('uptime-badge').textContent    = 'работи ' + fmtUptime(stats.uptime);
 
-  renderBreakdown('category-bars', stats.categories || []);
-  renderBreakdown('mood-bars', stats.moods || []);
+  renderBreakdown('category-bars', 'category', stats.categories || []);
+  renderBreakdown('mood-bars', 'mood', stats.moods || []);
 }
 
-function renderBreakdown(containerId, items) {
+function renderBreakdown(containerId, kind, items) {
   const el = document.getElementById(containerId);
-  if (!items.length) { el.innerHTML = '<span class="cell-muted">Няма данни</span>'; return; }
-  const max = Math.max(...items.map(i => i.total), 1);
-  el.innerHTML = items.map(item => `
-    <div class="bar-row" data-tooltip="${esc(item.label)}">
-      <span class="bar-label">${esc(item.label)}</span>
-      <div class="bar-track"><div class="bar-fill" style="width:${Math.round((item.total / max) * 100)}%"></div></div>
+  if (!items.length) {
+    updateMarkup(el, '<span class="cell-muted">Няма данни</span>');
+    return;
+  }
+  const max = Math.max(...items.map(item => item.total), 1);
+  updateMarkup(el, items.map(item => `
+    <div class="bar-row">
+      <span class="bar-label">${esc(labelFor(kind, item.label))}</span>
+      <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:${Math.round((item.total / max) * 100)}%"></div></div>
       <span class="bar-count">${item.total}</span>
     </div>
-  `).join('');
+  `).join(''));
 }
 
 // ── Entries ──────────────────────────────────────────────────
@@ -54,22 +69,23 @@ function renderEntries() {
   const q = entrySearchQuery.toLowerCase();
   const filtered = q
     ? allEntries.filter(e =>
-        (e.username + e.title + e.childName + e.category + e.mood + e.happenedOn)
-          .toLowerCase().includes(q))
+        [e.username, e.title, e.childName, e.category, e.mood, e.happenedOn,
+          labelFor('category', e.category), labelFor('mood', e.mood), fmtLocalDate(e.happenedOn)]
+          .join(' ').toLowerCase().includes(q))
     : allEntries;
 
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="11" class="loading-cell">${q ? 'Няма записи по този филтър.' : 'Още няма записи.'}</td></tr>`;
+    updateMarkup(tbody, `<tr><td colspan="11" class="loading-cell">${q ? 'Няма записи по този филтър.' : 'Още няма записи.'}</td></tr>`);
     return;
   }
-  tbody.innerHTML = filtered.map(e => `
+  updateMarkup(tbody, filtered.map(e => `
     <tr data-entry-id="${e.id}">
       <td class="num-cell cell-muted">${e.id}</td>
       <td><strong>${esc(e.username)}</strong></td>
       <td>${esc(e.childName)}</td>
-      <td class="admin-entry-title" data-tooltip="${esc(e.title)}"><span>${esc(e.title)}</span></td>
-      <td><span class="pill pill-private">${esc(e.category)}</span></td>
-      <td class="cell-muted">${esc(e.mood)}</td>
+      <td class="admin-entry-title"><span>${esc(e.title)}</span></td>
+      <td><span class="pill pill-private">${esc(labelFor('category', e.category))}</span></td>
+      <td class="cell-muted">${esc(labelFor('mood', e.mood))}</td>
       <td class="cell-muted" style="white-space:nowrap">${esc(fmtLocalDate(e.happenedOn))}</td>
       <td style="white-space:nowrap">${fmtDate(e.updatedAt)}</td>
       <td class="center-col">
@@ -83,7 +99,7 @@ function renderEntries() {
         </div>
       </td>
     </tr>
-  `).join('');
+  `).join(''));
 }
 
 async function toggleEntryPublic(id) {
@@ -91,7 +107,7 @@ async function toggleEntryPublic(id) {
   const entry = allEntries.find(e => e.id === id);
   if (entry) entry.isPublic = res.isPublic;
   renderEntries();
-  loadStats();
+  await loadStats();
   toast(res.isPublic ? 'Записът вече е публичен.' : 'Записът вече е личен.');
 }
 
@@ -105,7 +121,7 @@ async function deleteEntry(id) {
   await apiJson(`/api/admin/entries/${id}`, { method: 'DELETE' });
   allEntries = allEntries.filter(e => e.id !== id);
   renderEntries();
-  loadStats();
+  await loadStats();
   toast('Записът е изтрит.');
 }
 
@@ -115,10 +131,10 @@ async function loadUsers() {
   const users = await apiJson('/api/admin/users');
   const tbody = document.getElementById('users-body');
   if (!users.length) {
-    tbody.innerHTML = '<tr><td colspan="11" class="loading-cell">Още няма потребители.</td></tr>';
+    updateMarkup(tbody, '<tr><td colspan="11" class="loading-cell">Още няма потребители.</td></tr>');
     return;
   }
-  tbody.innerHTML = users.map(u => `
+  updateMarkup(tbody, users.map(u => `
     <tr data-user-id="${u.id}">
       <td class="num-cell cell-muted">${u.id}</td>
       <td><strong>${esc(u.username)}</strong></td>
@@ -134,13 +150,13 @@ async function loadUsers() {
         <div class="row-actions">
           <button class="btn-sm btn-sm-warn" data-action="clear-sessions" data-id="${u.id}">Изчисти сесиите</button>
           ${u.isProtected
-            ? '<span class="pill pill-public">Защитен</span>'
+            ? ''
             : `<button class="btn-sm ${u.isLocked ? 'btn-sm-toggle' : 'btn-sm-warn'}" data-action="toggle-user-lock" data-id="${u.id}" data-username="${esc(u.username)}" data-locked="${u.isLocked}">${u.isLocked ? 'Отключи' : 'Заключи'}</button>
                <button class="btn-sm btn-sm-danger" data-action="delete-user" data-id="${u.id}" data-username="${esc(u.username)}">Изтрий потребителя</button>`}
         </div>
       </td>
     </tr>
-  `).join('');
+  `).join(''));
 }
 
 async function toggleUserLock(userId, username, currentlyLocked) {
@@ -226,7 +242,7 @@ async function clearUserSessions(userId) {
   if (!ok) return;
   await apiJson(`/api/admin/users/${userId}/sessions`, { method: 'DELETE' });
   toast('Сесиите са изчистени. Потребителят ще бъде излязъл.');
-  loadUsers();
+  await loadUsers();
 }
 
 async function deleteUser(userId, username) {
@@ -243,7 +259,7 @@ async function deleteUser(userId, username) {
     return;
   }
   toast(`Потребителят „${username}“ е изтрит.`);
-  loadAll();
+  await loadAll();
 }
 
 // ── Vacuum ───────────────────────────────────────────────────
@@ -264,48 +280,58 @@ async function vacuumDb() {
 
 // ── Refresh ──────────────────────────────────────────────────
 
-async function loadAll() {
-  await Promise.all([loadStats(), loadEntries(), loadUsers()]);
+let refreshRequest;
+const refreshButton = document.getElementById('refresh-btn');
+const refreshStatus = document.getElementById('refresh-countdown');
+const refreshTime = new Intl.DateTimeFormat('bg-BG', { hour: '2-digit', minute: '2-digit' });
+
+function loadAll() {
+  if (refreshRequest) return refreshRequest;
+  refreshButton.disabled = true;
+  refreshRequest = Promise.all([loadStats(), loadEntries(), loadUsers()])
+    .then(() => { refreshStatus.textContent = `Обновено в ${refreshTime.format(new Date())}`; })
+    .finally(() => {
+      refreshRequest = null;
+      refreshButton.disabled = false;
+    });
+  return refreshRequest;
 }
 
-let refreshSecs = 30;
-let refreshInterval = null;
-
-function startAutoRefresh() {
-  clearInterval(refreshInterval);
-  refreshSecs = 30;
-  refreshInterval = setInterval(() => {
-    refreshSecs--;
-    const el = document.getElementById('refresh-countdown');
-    if (el) el.textContent = `обновяване след ${refreshSecs} сек.`;
-    if (refreshSecs <= 0) {
-      refreshSecs = 30;
-      loadAll().catch(console.error);
-    }
-  }, 1000);
+function reportError(error) {
+  toast(error.message || 'Заявката е неуспешна.');
 }
 
 // ── Event delegation ─────────────────────────────────────────
 
-document.addEventListener('click', async e => {
-  const btn = e.target.closest('[data-action]');
-  if (!btn) return;
+document.addEventListener('click', async event => {
+  const btn = event.target.closest('[data-action]');
+  if (!btn || btn.hasAttribute('aria-busy')) return;
   const { action, id, username, locked } = btn.dataset;
   const numId = Number(id);
-  if (action === 'toggle-public')  await toggleEntryPublic(numId);
-  if (action === 'delete-entry')   await deleteEntry(numId);
-  if (action === 'clear-sessions') await clearUserSessions(numId);
-  if (action === 'toggle-user-lock') await toggleUserLock(numId, username, locked === 'true');
-  if (action === 'delete-user')    await deleteUser(numId, username);
+  btn.setAttribute('aria-busy', 'true');
+  try {
+    if (action === 'toggle-public') await toggleEntryPublic(numId);
+    if (action === 'delete-entry') await deleteEntry(numId);
+    if (action === 'clear-sessions') await clearUserSessions(numId);
+    if (action === 'toggle-user-lock') await toggleUserLock(numId, username, locked === 'true');
+    if (action === 'delete-user') await deleteUser(numId, username);
+  } catch (error) {
+    reportError(error);
+  } finally {
+    btn.removeAttribute('aria-busy');
+  }
 });
 
-document.getElementById('refresh-btn').addEventListener('click', () => {
-  loadAll().catch(console.error);
-  startAutoRefresh();
-  toast('Данните са обновени.');
+refreshButton.addEventListener('click', async () => {
+  try {
+    await loadAll();
+    toast('Данните са обновени.');
+  } catch (error) {
+    reportError(error);
+  }
 });
 
-document.getElementById('vacuum-btn').addEventListener('click', vacuumDb);
+document.getElementById('vacuum-btn').addEventListener('click', () => vacuumDb().catch(reportError));
 
 document.getElementById('entry-search').addEventListener('input', e => {
   entrySearchQuery = e.target.value.trim();
@@ -314,5 +340,13 @@ document.getElementById('entry-search').addEventListener('input', e => {
 
 // ── Boot ─────────────────────────────────────────────────────
 
-Promise.all([loadAll(), loadMailSettings()]).catch(console.error);
-startAutoRefresh();
+localeLabels.then(dict => {
+  labels = dict;
+  return loadAll();
+}).catch(reportError);
+loadMailSettings().catch(reportError);
+setInterval(() => {
+  if (!document.hidden && !document.getElementById('confirm-overlay').classList.contains('active')) {
+    loadAll().catch(reportError);
+  }
+}, 30_000);
