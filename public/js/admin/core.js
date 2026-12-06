@@ -35,7 +35,7 @@ export function esc(str) {
 }
 
 export function numCell(n) {
-  return `<td class="num-cell ${n === 0 ? 'zero' : ''}">${n}</td>`;
+  return `<td role="cell" class="num-cell ${n === 0 ? 'zero' : ''}">${n}</td>`;
 }
 
 export async function apiJson(path, options = {}) {

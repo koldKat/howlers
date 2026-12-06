@@ -13,6 +13,22 @@ function updateMarkup(element, markup) {
   lastMarkup.set(element, markup);
 }
 
+function renderTableRows(tbody, markup) {
+  if (lastMarkup.get(tbody) === markup) return;
+  updateMarkup(tbody, markup);
+  const headers = Array.from(tbody.closest('table').tHead.rows[0].cells);
+  for (const row of tbody.rows) {
+    for (const [index, cell] of Array.from(row.cells).entries()) {
+      if (cell.colSpan > 1 || cell.classList.contains('actions-cell')) continue;
+      const label = document.createElement('span');
+      label.className = 'mobile-cell-label';
+      label.setAttribute('aria-hidden', 'true');
+      label.textContent = headers[index].textContent;
+      cell.prepend(label);
+    }
+  }
+}
+
 function labelFor(kind, key) {
   return labels[`${kind}_${key}`] || key;
 }
@@ -75,24 +91,24 @@ function renderEntries() {
     : allEntries;
 
   if (!filtered.length) {
-    updateMarkup(tbody, `<tr><td colspan="11" class="loading-cell">${q ? 'Няма записи по този филтър.' : 'Още няма записи.'}</td></tr>`);
+    renderTableRows(tbody, `<tr role="row"><td role="cell" colspan="11" class="loading-cell">${q ? 'Няма записи по този филтър.' : 'Още няма записи.'}</td></tr>`);
     return;
   }
-  updateMarkup(tbody, filtered.map(e => `
-    <tr data-entry-id="${e.id}">
-      <td class="num-cell cell-muted">${e.id}</td>
-      <td><strong>${esc(e.username)}</strong></td>
-      <td>${esc(e.childName)}</td>
-      <td class="admin-entry-title"><span>${esc(e.title)}</span></td>
-      <td><span class="pill pill-private">${esc(labelFor('category', e.category))}</span></td>
-      <td class="cell-muted">${esc(labelFor('mood', e.mood))}</td>
-      <td class="cell-muted" style="white-space:nowrap">${esc(fmtLocalDate(e.happenedOn))}</td>
-      <td style="white-space:nowrap">${fmtDate(e.updatedAt)}</td>
-      <td class="center-col">
+  renderTableRows(tbody, filtered.map(e => `
+    <tr role="row" data-entry-id="${e.id}">
+      <td role="cell" class="num-cell cell-muted">${e.id}</td>
+      <td role="cell" class="user-cell"><strong>${esc(e.username)}</strong></td>
+      <td role="cell">${esc(e.childName)}</td>
+      <td role="cell" class="admin-entry-title"><span>${esc(e.title)}</span></td>
+      <td role="cell"><span class="pill pill-private">${esc(labelFor('category', e.category))}</span></td>
+      <td role="cell" class="cell-muted">${esc(labelFor('mood', e.mood))}</td>
+      <td role="cell" class="cell-muted" data-date>${esc(fmtLocalDate(e.happenedOn))}</td>
+      <td role="cell" data-date>${fmtDate(e.updatedAt)}</td>
+      <td role="cell" class="center-col">
         <span class="pill ${e.isPublic ? 'pill-public' : 'pill-private'}">${e.isPublic ? 'Публичен' : 'Личен'}</span>
       </td>
-      <td class="center-col">${e.isFavorite ? '<span class="pill pill-fav">★</span>' : '<span class="cell-muted">-</span>'}</td>
-      <td>
+      <td role="cell" class="center-col">${e.isFavorite ? '<span class="pill pill-fav">★</span>' : '<span class="cell-muted">-</span>'}</td>
+      <td role="cell" class="actions-cell">
         <div class="row-actions">
           <button class="btn-sm btn-sm-toggle ${e.isPublic ? 'is-public' : ''}" data-action="toggle-public" data-id="${e.id}">${e.isPublic ? 'Направи личен' : 'Направи публичен'}</button>
           <button class="btn-sm btn-sm-danger" data-action="delete-entry" data-id="${e.id}">Изтрий</button>
@@ -131,22 +147,22 @@ async function loadUsers() {
   const users = await apiJson('/api/admin/users');
   const tbody = document.getElementById('users-body');
   if (!users.length) {
-    updateMarkup(tbody, '<tr><td colspan="11" class="loading-cell">Още няма потребители.</td></tr>');
+    renderTableRows(tbody, '<tr role="row"><td role="cell" colspan="11" class="loading-cell">Още няма потребители.</td></tr>');
     return;
   }
-  updateMarkup(tbody, users.map(u => `
-    <tr data-user-id="${u.id}">
-      <td class="num-cell cell-muted">${u.id}</td>
-      <td><strong>${esc(u.username)}</strong></td>
-      <td class="cell-muted">${esc(u.locale)}</td>
-      <td style="white-space:nowrap">${fmtDate(u.createdAt)}</td>
+  renderTableRows(tbody, users.map(u => `
+    <tr role="row" data-user-id="${u.id}">
+      <td role="cell" class="num-cell cell-muted">${u.id}</td>
+      <td role="cell" class="user-cell"><strong>${esc(u.username)}</strong></td>
+      <td role="cell" class="cell-muted">${esc(u.locale)}</td>
+      <td role="cell" data-date>${fmtDate(u.createdAt)}</td>
       ${numCell(u.entryCount)}
       ${numCell(u.publicCount)}
       ${numCell(u.favoriteCount)}
-      <td style="white-space:nowrap">${fmtDate(u.lastEntryAt)}</td>
+      <td role="cell" data-date>${fmtDate(u.lastEntryAt)}</td>
       ${numCell(u.sessionCount)}
-      <td><span class="pill ${u.isLocked ? 'pill-locked' : 'pill-public'}">${u.isProtected ? 'Защитен' : u.isManualLock ? 'Заключен' : u.isLocked ? 'Временно заключен' : 'Активен'}</span></td>
-      <td>
+      <td role="cell"><span class="pill ${u.isLocked ? 'pill-locked' : 'pill-public'}">${u.isProtected ? 'Защитен' : u.isManualLock ? 'Заключен' : u.isLocked ? 'Временно заключен' : 'Активен'}</span></td>
+      <td role="cell" class="actions-cell">
         <div class="row-actions">
           <button class="btn-sm btn-sm-warn" data-action="clear-sessions" data-id="${u.id}">Изчисти сесиите</button>
           ${u.isProtected
