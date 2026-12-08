@@ -6,11 +6,17 @@ const sharePath = /^\/shared\/([A-Za-z0-9_-]{32})$/;
 
 export function renderEntryVideos(entry) {
   const share = entry.sharePath?.match(sharePath)?.[1] || '';
-  return (entry.videos || []).map(video => `<figure class="entry-video">
-    <figcaption>${escapeHtml(video.name)}</figcaption>
-    <button class="ghost-btn small-btn" type="button" data-open-entry-video="${escapeHtml(video.id)}" data-video-share="${escapeHtml(share)}">${escapeHtml(t('post_video_open'))}</button>
-    <p class="entry-video-error" role="status" hidden></p>
-  </figure>`).join('');
+  return (entry.videos || []).map(video => {
+    const ratio = video.width > 0 && video.height > 0 ? video.width / video.height : 16 / 9;
+    const id = escapeHtml(video.id);
+    return `<figure class="entry-video" style="--video-ratio:${ratio}">
+      <button class="entry-video-poster" type="button" data-open-entry-video="${id}" data-video-share="${escapeHtml(share)}" aria-label="${escapeHtml(t('post_video_play'))}">
+        <img alt="" data-photo-src="/api/videos/${id}/poster" data-photo-share="${escapeHtml(share)}">
+        <span class="entry-video-play-icon" aria-hidden="true"></span>
+      </button>
+      <p class="entry-video-error" role="status" hidden></p>
+    </figure>`;
+  }).join('');
 }
 
 export function bindEntryVideos() {
@@ -30,6 +36,8 @@ export function bindEntryVideos() {
       player.controls = true;
       player.playsInline = true;
       player.preload = 'none';
+      const poster = button.querySelector('img')?.getAttribute('src');
+      if (poster) player.poster = poster;
       player.src = result.url;
       player.addEventListener('error', () => {
         message.textContent = t('post_video_unavailable');
@@ -39,6 +47,8 @@ export function bindEntryVideos() {
       });
       button.replaceWith(player);
       player.focus();
+      // This call is reached only from the viewer's play-button click.
+      await player.play().catch(() => {});
     } catch (error) {
       message.textContent = error.message || t('post_video_unavailable');
       message.hidden = false;

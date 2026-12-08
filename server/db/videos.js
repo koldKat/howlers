@@ -16,11 +16,17 @@ db.exec(`CREATE TABLE IF NOT EXISTS howler_videos (
   position INTEGER NOT NULL DEFAULT 0,
   updated_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
 );
-CREATE INDEX IF NOT EXISTS howler_videos_post ON howler_videos(howler_id, position)`);
+CREATE INDEX IF NOT EXISTS howler_videos_post ON howler_videos(howler_id, position);
+CREATE TABLE IF NOT EXISTS howler_video_posters (
+  video_id TEXT PRIMARY KEY REFERENCES howler_videos(id) ON DELETE CASCADE,
+  width INTEGER NOT NULL,
+  height INTEGER NOT NULL
+)`);
 
 const idPattern = /^[a-f0-9]{32}$/;
-const list = db.prepare(`SELECT id, name, mime FROM howler_videos
-  WHERE howler_id = ? AND received = size ORDER BY position, id`);
+const list = db.prepare(`SELECT v.id, v.name, v.mime, p.width, p.height FROM howler_videos v
+  LEFT JOIN howler_video_posters p ON p.video_id = v.id
+  WHERE v.howler_id = ? AND v.received = v.size ORDER BY v.position, v.id`);
 
 function listVideos(howlerId) {
   return list.all(howlerId);

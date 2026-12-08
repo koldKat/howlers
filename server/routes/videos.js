@@ -11,6 +11,7 @@ const { idPattern, limits, videoCanPlay } = require('../db/videos');
 const { APP_ROOT } = require('../config');
 const { authenticate } = require('../auth');
 const { readBody, send, tokenFromReq } = require('../http');
+const { ensureVideoPoster, backfillVideoPosters, getVideoPoster } = require('../video-posters');
 
 const directory = process.env.HOWLERS_VIDEO_DIR || path.join(APP_ROOT, 'uploads', 'videos');
 const filePath = id => path.join(directory, id);
@@ -60,9 +61,10 @@ async function cleanVideoFiles() {
     throw error;
   });
   const hasRecord = db.prepare('SELECT 1 FROM howler_videos WHERE id = ?');
-  for (const id of names) {
+  for (const name of names) {
+    const id = name.replace(/(?:\.poster\.tmp)?\.jpg$/, '');
     if (!idPattern.test(id) || inFlight.has(id) || hasRecord.get(id)) continue;
-    await fs.rm(filePath(id), { force: true });
+    await fs.rm(filePath(name), { force: true });
   }
 }
 
@@ -127,6 +129,10 @@ async function upload(req, res, id, url) {
       await file.close();
     }
     const received = offset + length;
+    if (received === row.size) {
+      try { await ensureVideoPoster(row, filePath(id)); }
+      catch { return send(res, 400, { error: 'Не може да се извлече кадър от видеото.' }); }
+    }
     db.prepare("UPDATE howler_videos SET received = ?, updated_at = strftime('%s','now') WHERE id = ? AND received = ?")
       .run(received, id, offset);
     return send(res, 200, { received });
@@ -140,7 +146,10 @@ async function discard(req, res, id) {
   if (!session) return;
   if (inFlight.has(id)) return send(res, 409, { error: 'Качването още не е приключило.' });
   const removed = db.prepare('DELETE FROM howler_videos WHERE id = ? AND user_id = ? AND howler_id IS NULL').run(id, session.user_id);
-  if (removed.changes) await fs.rm(filePath(id), { force: true });
+  if (removed.changes) {
+    await fs.rm(filePath(id), { force: true });
+    await fs.rm(filePath(id) + '.jpg', { force: true });
+  }
   return send(res, 200, { ok: true });
 }
 
@@ -195,11 +204,30 @@ async function stream(req, res, id, url) {
   }
 }
 
+async function poster(req, res, id) {
+  const row = viewRecord(id);
+  const token = tokenFromReq(req);
+  const session = token && accounts.getSession(token);
+  const share = req.headers['x-howlers-share'];
+  const digest = typeof share === 'string' && /^[A-Za-z0-9_-]{32}$/.test(share) ? shareDigest(share) : null;
+  if (!videoCanPlay(row, session?.user_id, digest) || !getVideoPoster(id)) {
+    return send(res, 404, { error:'Кадърът не е намерен.' });
+  }
+  const bytes = await fs.readFile(filePath(id) + '.jpg').catch(() => null);
+  if (!bytes) return send(res, 404, { error:'Кадърът не е намерен.' });
+  res.writeHead(200, {
+    'Content-Type':'image/jpeg', 'Content-Length':bytes.length,
+    'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nosniff',
+  });
+  return res.end(bytes);
+}
+
 function createVideoHandlers() {
   const cleanup = () => cleanVideoFiles().catch(error => console.error('Video cleanup:', error.message));
   setInterval(cleanup, 60 * 60 * 1000).unref();
   cleanup();
-  return { reserve, upload, discard, play, stream };
+  backfillVideoPosters(filePath).catch(error => console.error('Video previews:', error.message));
+  return { reserve, upload, discard, play, stream, poster };
 }
 
 module.exports = { createVideoHandlers };

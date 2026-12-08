@@ -1,6 +1,6 @@
 import { t } from '../i18n.js';
 import { apiFetch } from './api.js';
-import { categoryClass, categoryLabel, entryMetaLine, renderEntryPhotos, renderInlineContent } from './entry-presentation.js';
+import { activateDeferredPhotos, categoryClass, categoryLabel, entryMetaLine, renderEntryPhotos, renderInlineContent } from './entry-presentation.js';
 import { escapeHtml } from './format.js';
 import { renderEntryVideos } from './entry-videos.js';
 import { APP_NAME, EMOTICON_TOKEN_RE, ROOT_DESCRIPTION, ROOT_OG_DESCRIPTION, ROOT_TITLE } from './constants.js';
@@ -44,6 +44,7 @@ export function createPostDetailController(elements) {
   const baseTitle = APP_NAME;
   let currentEntry = initialServerEntry();
   let requestSequence = 0;
+  let releasePhotos = () => {};
 
   function restoreBaseMetadata() {
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', '/');
@@ -71,7 +72,9 @@ export function createPostDetailController(elements) {
 
   function show(entry) {
     currentEntry = entry;
+    releasePhotos();
     elements.postDetailBody.innerHTML = renderEntry(entry);
+    releasePhotos = activateDeferredPhotos(elements.postDetailBody);
     const isPrivateLink = SHARED_PATH_RE.test(entry.sharePath || window.location.pathname);
     prepareDialog(entry.isPublic && !isPrivateLink);
     document.title = `${plainTitle(entry.title) || t('post_detail_title')} - ${baseTitle}`;
@@ -80,6 +83,7 @@ export function createPostDetailController(elements) {
   function hide() {
     requestSequence += 1;
     if (elements.postDetailDialog.open) elements.postDetailDialog.close();
+    releasePhotos();
     elements.postDetailBody.replaceChildren();
     document.body.classList.remove('post-detail-open');
     elements.postDetailShareStatus.textContent = '';
@@ -99,6 +103,7 @@ export function createPostDetailController(elements) {
 
   async function openRoute(route, { entry = null, push = true } = {}) {
     if (!route) return;
+    releasePhotos();
     elements.postDetailBody.innerHTML = `<div class="empty-state">${escapeHtml(t('post_detail_loading'))}</div>`;
     prepareDialog(route.kind === 'public');
     try {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 const assert = require('assert/strict');
-const { spawn } = require('child_process');
+const { spawn, execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -1230,11 +1230,14 @@ async function main() {
   pagingCleanupDb.close();
 
   // Saving a post must wait for every local video to finish.
-  const movie = Buffer.concat([Buffer.from([0,0,0,20]), Buffer.from('ftypisom'), Buffer.alloc(20)]);
+  const movieFile = path.join(tempDir, 'portrait.webm');
+  execFileSync('ffmpeg', ['-loglevel','error','-f','lavfi','-i','color=c=teal:s=80x120:r=8:d=1',
+    '-an','-c:v','libvpx-vp9','-threads','1',movieFile], { stdio:'pipe' });
+  const movie = fs.readFileSync(movieFile);
   const videoOwner = await register('video-owner');
   const unrelatedViewer = await register('video-outsider');
   const reserve = await request('/api/videos', { token:videoOwner, method:'POST',
-    body:{name:'First video.mp4',mime:'video/mp4',size:movie.length} });
+    body:{name:'First video.webm',mime:'video/webm',size:movie.length} });
   assert.equal(reserve.status, 201);
   const clip = reserve.body.id;
   const uploadPath = '/api/videos/' + clip;
@@ -1250,7 +1253,15 @@ async function main() {
   const posted = await request('/api/howlers', {token:videoOwner,method:'POST',body:videoEntry});
   assert.equal(posted.status, 200);
   assert.equal(posted.body.entry.title, 'Видео');
-  assert.equal(posted.body.entry.videos[0].name, 'First video.mp4');
+  assert.equal(posted.body.entry.videos[0].name, 'First video.webm');
+  const {width:posterWidth,height:posterHeight} = posted.body.entry.videos[0];
+  assert.equal(posterWidth / posterHeight, 2 / 3);
+  assert.equal((await request(uploadPath+'/poster',{binary:true})).status,404);
+  assert.equal((await request(uploadPath+'/poster',{token:unrelatedViewer,binary:true})).status,404);
+  const poster=await request(uploadPath+'/poster',{token:videoOwner,binary:true});
+  assert.equal(poster.status,200);
+  assert.equal(poster.headers.get('content-type'),'image/jpeg');
+  assert.equal(poster.body.subarray(0,2).toString('hex'),'ffd8');
   const postId = posted.body.entry.id;
   assert.equal((await request(uploadPath + '/play',{method:'POST',body:{}})).status, 404);
   assert.equal((await request(uploadPath + '/play',{token:unrelatedViewer,method:'POST',body:{}})).status, 404);
@@ -1264,9 +1275,11 @@ async function main() {
   const ends = shared.body.path.split('/');
   const visitor = await request(uploadPath+'/play',{method:'POST',body:{shareToken:ends.at(-1)}});
   assert.equal(visitor.status,200);
+  assert.equal((await request(uploadPath+'/poster',{headers:{'X-Howlers-Share':ends.at(-1)},binary:true})).status,200);
   assert.equal((await request(visitor.body.url,{binary:true})).status,200);
   const pub = await request('/api/howlers/'+postId,{token:videoOwner,method:'PUT',body:{...videoEntry,isPublic:true}});
   assert.equal(pub.status,200);
+  assert.equal((await request(uploadPath+'/poster',{binary:true})).status,200);
   assert.deepEqual((await request(uploadPath+'/stream',{binary:true})).body,movie);
   assert.equal((await request('/api/howlers/'+postId,{token:videoOwner,method:'PUT',body:entryBody({videoIds:[]})})).status,200);
   assert.equal((await request(uploadPath+'/stream',{binary:true})).status,404);

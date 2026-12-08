@@ -13,8 +13,10 @@ const FEED_COLUMNS = `id, family_id, child_name, child_names_json, title, quote,
     WHEN photo IS NOT NULL AND photo != '' THEN 1
     ELSE 0
   END AS photo_count,
-  (SELECT json_group_array(json_object('id',id,'name',name,'mime',mime)) FROM (
-    SELECT id, name, mime FROM howler_videos WHERE howler_id = howlers.id AND received = size ORDER BY position, id
+  (SELECT json_group_array(json_object('id',id,'name',name,'mime',mime,'width',width,'height',height)) FROM (
+    SELECT v.id, v.name, v.mime, p.width, p.height FROM howler_videos v
+    LEFT JOIN howler_video_posters p ON p.video_id = v.id
+    WHERE v.howler_id = howlers.id AND v.received = v.size ORDER BY v.position, v.id
   )) AS video_json`;
 
 function normalizeTags(tags) {

@@ -111,7 +111,7 @@
   "post_video_upload_failed": "Видеото не можа да се качи. Натисни „Запази“, за да опиташ отново.",
   "post_video_uploading": "Качване на видео · {percent}%",
   "post_video_saving": "Запазване на записа…",
-  "post_video_open": "Отвори видео",
+  "post_video_play": "Пусни видеото",
   "post_video_unavailable": "Видеото не може да се отвори.",
   "post_photo_choose": "Добави снимки",
   "post_photo_remove": "Премахни",

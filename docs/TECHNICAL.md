@@ -343,7 +343,7 @@ An entry must contain text, at least one photo, or a completed video attachment.
 
 Video uploads reserve an ID with `POST /api/videos` and send chunks of up to 512 KiB with `PUT /api/videos/:id?offset=…`. A post may reference only finished uploads within its own family or new uploads owned by the saving account. The editor sends the final post request after the uploads finish. The server stores video files under `uploads/videos` by default, or under the path in `HOWLERS_VIDEO_DIR`. The SQLite backup contains attachment metadata. Include the video directory for a full media backup. Unattached uploads expire after one day.
 
-Playback is manual. Public videos honor post visibility on each byte-range request. Private video streaming requires a short-lived access ticket issued to a family member or viewer with the post’s private share link.
+Playback starts only when the viewer presses Play over the centered still frame. FFmpeg and ffprobe generate the JPEG and its oriented dimensions when uploading finishes. The preview and player share the same dimensions. The poster endpoint checks the same family, shared-link, and public visibility rules as the video. Private streaming requires a short-lived access ticket.
 
 Tags are normalized by trimming, removing empty values and duplicates, and keeping at most eight.
 

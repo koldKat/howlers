@@ -73,10 +73,11 @@ function createRequestHandler({ sseHub }) {
       if (invite && !invite[2] && req.method === 'DELETE') return families.cancelInvite(req, res, Number(invite[1]));
 
       if (req.method === 'POST' && url.pathname === '/api/videos') return videos.reserve(req, res);
-      const video = url.pathname.match(/^\/api\/videos\/([a-f0-9]{32})(?:\/(play|stream))?$/);
+      const video = url.pathname.match(/^\/api\/videos\/([a-f0-9]{32})(?:\/(play|stream|poster))?$/);
       if (video) {
         if (!video[2] && req.method === 'PUT') return videos.upload(req, res, video[1], url);
         if (!video[2] && req.method === 'DELETE') return videos.discard(req, res, video[1]);
+        if (video[2] === 'poster' && req.method === 'GET') return videos.poster(req, res, video[1]);
         if (video[2] === 'play' && req.method === 'POST') return videos.play(req, res, video[1]);
         if (video[2] === 'stream' && ['GET', 'HEAD'].includes(req.method)) return videos.stream(req, res, video[1], url);
       }

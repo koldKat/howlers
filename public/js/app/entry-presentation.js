@@ -78,7 +78,10 @@ export function activateDeferredPhotos(container, { eagerFirst = true } = {}) {
     try {
       const token = getToken();
       const response = await fetch(source, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(image.dataset.photoShare ? { 'X-Howlers-Share':image.dataset.photoShare } : {}),
+        },
         priority: image.dataset.photoPriority === 'high' ? 'high' : 'low',
       });
       if (!response.ok) throw new Error('Photo request failed');

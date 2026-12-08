@@ -971,24 +971,65 @@ body.post-detail-open { overflow: hidden; }
 }
 
 .entry-video {
-  display: grid;
-  justify-items: start;
-  gap: 0.3rem;
-  margin: 0.5rem 0;
+  width: min(100%, 640px, calc(65dvh * var(--video-ratio)));
+  margin: 0.5rem auto;
 }
 
-.entry-video figcaption {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-
+.entry-video-poster,
 .entry-video video {
   display: block;
   width: 100%;
-  max-width: 640px;
-  max-height: 65vh;
-  background: #101721;
+  aspect-ratio: var(--video-ratio);
+  padding: 0;
+  border: 0;
   border-radius: 0.4rem;
+  background: #101721;
+}
+
+.entry-video-poster {
+  position: relative;
+  overflow: hidden;
+}
+
+.entry-video-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.entry-video-poster img:not([src]) {
+  visibility: hidden;
+}
+
+.entry-video video {
+  object-fit: contain;
+}
+
+.entry-video-play-icon {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: grid;
+  place-items: center;
+  width: clamp(2.4rem, 11vw, 3.4rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.84);
+  transform: translate(-50%, -50%);
+}
+
+.entry-video-play-icon::before {
+  content: '';
+  width: 0;
+  height: 0;
+  margin-left: 0.13rem;
+  border-block: 0.45rem solid transparent;
+  border-left: 0.7rem solid #fff;
+}
+
+.entry-video-poster:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
 }
 
 .post-photo-field { display: grid; gap: 0.35rem; }
