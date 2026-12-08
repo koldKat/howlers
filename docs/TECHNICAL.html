@@ -109,7 +109,8 @@ npm start</code></pre>
 <li><code>public/js/app/post-detail.js</code>: public/private-link detail dialog, browser history, and Web Share integration</li>
 <li><code>public/js/app/format.js</code>: escaping, dates, and data URL sizing</li>
 <li><code>public/js/app/image-viewer.js</code>: full-size entry-photo dialog controller</li>
-<li><code>public/js/app/entry-videos.js</code>: renders post video controls and creates the provider iframe on playback</li>
+<li><code>public/js/app/video-uploads.js</code>: file selection and upload progress during post save</li>
+<li><code>public/js/app/entry-videos.js</code>: manual playback of local entry video files</li>
 <li><code>public/js/app/kids.js</code>: child-list rendering and child create/delete actions</li>
 <li><code>public/js/app/profile.js</code>: profile modal, non-editable initial dialog focus, avatars, passwords, exports, and family invitations</li>
 <li><code>public/js/i18n.js</code>: locale loading and DOM translation</li>
@@ -295,8 +296,9 @@ npm start</code></pre>
 <li>raster image MIME, decoded size of at most 512 KiB per photo, and matching file signature</li>
 </ul>
 <p>Entry validation errors include both <code>error</code> and a stable <code>field</code> name. The editor keeps the message in its bottom alert and applies <code>aria-invalid</code>, <code>aria-describedby</code>, and the red <code>editor-field-invalid</code> style to the matching control. Editing that control clears its visual error state and the stale message.</p>
-<p>An entry must contain text or at least one photo. A valid photo-only entry may use any valid past date and does not require filler text.</p>
-<p>Video attachments are stored as ordered <code>[video]…[/video]</code> links in the existing content string. The shared domain parser validates and canonicalizes single-video HTTPS links from YouTube and Vimeo. The browser only creates the player iframe on playback and supplies only the site origin as a referrer. Server-rendered pages and exports provide links to the video. Provider permissions still govern playback.</p>
+<p>An entry must contain text, at least one photo, or a completed video attachment. Photo-only and video-only entries do not require filler text.</p>
+<p>Video uploads reserve an ID with <code>POST /api/videos</code> and send chunks of up to 512 KiB with <code>PUT /api/videos/:id?offset=…</code>. A post may reference only finished uploads within its own family or new uploads owned by the saving account. The editor sends the final post request after the uploads finish. The server stores video files under <code>uploads/videos</code> by default, or under the path in <code>HOWLERS_VIDEO_DIR</code>. The SQLite backup contains attachment metadata. Include the video directory for a full media backup. Unattached uploads expire after one day.</p>
+<p>Playback is manual. Public videos honor post visibility on each byte-range request. Private video streaming requires a short-lived access ticket issued to a family member or viewer with the post’s private share link.</p>
 <p>Tags are normalized by trimming, removing empty values and duplicates, and keeping at most eight.</p>
 <h2>Live update model</h2>
 <p>The browser hydrates over HTTP and then opens <code>/api/events</code>.</p>

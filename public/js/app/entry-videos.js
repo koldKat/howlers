@@ -1,36 +1,48 @@
 import { t } from '../i18n.js';
+import { apiFetch } from './api.js';
 import { escapeHtml } from './format.js';
 
-const videos = globalThis.HowlersDomain.videos;
+const sharePath = /^\/shared\/([A-Za-z0-9_-]{32})$/;
 
-export function renderEntryVideos(items) {
-  return items.map(video => {
-    const play = t('post_video_play', { provider: video.provider });
-    const open = t('post_video_open', { provider: video.provider });
-    return `<figure class="entry-video">
-      <button class="ghost-btn small-btn" type="button" data-play-video="${escapeHtml(video.url)}">${escapeHtml(play)}</button>
-      <a href="${escapeHtml(video.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(open)}</a>
-    </figure>`;
-  }).join('');
+export function renderEntryVideos(entry) {
+  const share = entry.sharePath?.match(sharePath)?.[1] || '';
+  return (entry.videos || []).map(video => `<figure class="entry-video">
+    <figcaption>${escapeHtml(video.name)}</figcaption>
+    <button class="ghost-btn small-btn" type="button" data-open-entry-video="${escapeHtml(video.id)}" data-video-share="${escapeHtml(share)}">${escapeHtml(t('post_video_open'))}</button>
+    <p class="entry-video-error" role="status" hidden></p>
+  </figure>`).join('');
 }
 
 export function bindEntryVideos() {
-  document.addEventListener('click', event => {
-    const button = event.target.closest('[data-play-video]');
-    if (!button) return;
-    const video = videos.parseUrl(button.dataset.playVideo);
-    if (!video) return;
-
-    const frame = document.createElement('iframe');
-    const source = new URL(video.embedUrl);
-    source.searchParams.set('autoplay', '1');
-    frame.title = t('post_video_play', { provider: video.provider });
-    frame.referrerPolicy = 'strict-origin';
-    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
-    frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
-    frame.allowFullscreen = true;
-    frame.src = source.toString();
-    button.replaceWith(frame);
-    frame.focus();
+  document.addEventListener('click', async event => {
+    const button = event.target.closest('[data-open-entry-video]');
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    const message = button.nextElementSibling;
+    message.hidden = true;
+    try {
+      const result = await apiFetch('/api/videos/' + button.dataset.openEntryVideo + '/play', {
+        method:'POST',
+        body:JSON.stringify({ shareToken:button.dataset.videoShare }),
+      });
+      if (!button.isConnected) return;
+      const player = document.createElement('video');
+      player.controls = true;
+      player.playsInline = true;
+      player.preload = 'none';
+      player.src = result.url;
+      player.addEventListener('error', () => {
+        message.textContent = t('post_video_unavailable');
+        message.hidden = false;
+        player.replaceWith(button);
+        button.disabled = false;
+      });
+      button.replaceWith(player);
+      player.focus();
+    } catch (error) {
+      message.textContent = error.message || t('post_video_unavailable');
+      message.hidden = false;
+      button.disabled = false;
+    }
   });
 }

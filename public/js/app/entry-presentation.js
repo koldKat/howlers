@@ -2,12 +2,6 @@ import { t } from '../i18n.js';
 import { getToken } from './api.js';
 import { CATEGORY_SLUGS, EMOTICON_ASSET, EMOTICON_SLUGS, EMOTICON_TOKEN_RE, MOOD_SLUGS } from './constants.js';
 import { escapeHtml, formatDate } from './format.js';
-import { renderEntryVideos } from './entry-videos.js';
-
-export function renderEntryBody(value) {
-  const { text, videos } = globalThis.HowlersDomain.videos.split(value);
-  return (text ? `<div class="entry-content">${renderInlineContent(text)}</div>` : '') + renderEntryVideos(videos);
-}
 
 export function entryMetaLine(entry) {
   return [entry.childName, formatDate(entry.happenedOn), entry.ageNote]

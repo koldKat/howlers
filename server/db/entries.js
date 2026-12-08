@@ -3,6 +3,7 @@ const db = require('./connection');
 const { childNamesFromRow } = require('../child-names');
 const { buildMultiChildAgeNote } = require('../entry-ages');
 const { getFamilyIdForUser } = require('./families');
+const { listVideos, saveVideoList } = require('./videos');
 const { FEED_PAGE_SIZE, MAX_FEED_PAGE_SIZE } = require('../config');
 
 const FEED_COLUMNS = `id, family_id, child_name, child_names_json, title, quote, story, category,
@@ -11,7 +12,10 @@ const FEED_COLUMNS = `id, family_id, child_name, child_names_json, title, quote,
     WHEN json_valid(photos_json) AND json_array_length(photos_json) > 0 THEN json_array_length(photos_json)
     WHEN photo IS NOT NULL AND photo != '' THEN 1
     ELSE 0
-  END AS photo_count`;
+  END AS photo_count,
+  (SELECT json_group_array(json_object('id',id,'name',name,'mime',mime)) FROM (
+    SELECT id, name, mime FROM howler_videos WHERE howler_id = howlers.id AND received = size ORDER BY position, id
+  )) AS video_json`;
 
 function normalizeTags(tags) {
   const list = Array.isArray(tags) ? tags : String(tags || '').split(',');
@@ -45,6 +49,7 @@ function mapEntry(row, familyKids = []) {
   return {
     id: row.id, childName: childNames.join(', '), childNames, title: row.title,
     quote: row.quote, story: row.story, content, photo: photos[0] || '', photos, category: row.category,
+    videos: row.video_json === undefined ? listVideos(row.id) : JSON.parse(row.video_json),
     happenedOn: row.happened_on,
     ageNote: buildMultiChildAgeNote(childNames, familyKids, row.happened_on) || row.age_note,
     mood: row.mood, tags,
@@ -203,7 +208,7 @@ function getPublicHowlerPhoto(howlerId, index) {
   return photoAt(row, index);
 }
 
-function createHowler(userId, input) {
+const createHowler = db.transaction((userId, input) => {
   const familyId = getFamilyIdForUser(userId);
   const result = db.prepare(`INSERT INTO howlers (
     user_id, family_id, child_name, child_names_json, title, quote, story, photo, photos_json, category,
@@ -214,10 +219,11 @@ function createHowler(userId, input) {
     input.mood, JSON.stringify(normalizeTags(input.tags)), input.isFavorite ? 1 : 0,
     input.isPublic ? 1 : 0,
   );
+  saveVideoList(userId, Number(result.lastInsertRowid), input.videoIds);
   return getHowler(userId, result.lastInsertRowid);
-}
+});
 
-function updateHowler(userId, howlerId, input) {
+const updateHowler = db.transaction((userId, howlerId, input) => {
   const familyId = getFamilyIdForUser(userId);
   const result = db.prepare(`UPDATE howlers SET
     child_name = ?, child_names_json = ?, title = ?, quote = ?, story = ?, photo = ?, photos_json = ?, category = ?,
@@ -229,8 +235,10 @@ function updateHowler(userId, howlerId, input) {
     JSON.stringify(normalizeTags(input.tags)), input.isFavorite ? 1 : 0, input.isPublic ? 1 : 0,
     familyId, howlerId,
   );
-  return result.changes ? getHowler(userId, howlerId) : null;
-}
+  if (!result.changes) return null;
+  saveVideoList(userId, howlerId, input.videoIds);
+  return getHowler(userId, howlerId);
+});
 
 function listPublicHowlers(limit) {
   const kidsByFamily = new Map();

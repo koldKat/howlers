@@ -356,16 +356,12 @@
           </div>
         </label>
         <div id="post-video-field" class="wide post-video-field">
-          <button id="post-video-toggle" class="ghost-btn small-btn" type="button" aria-expanded="false" aria-controls="post-video-controls" data-i18n="post_video_add">Добави видео</button>
-          <div id="post-video-controls" class="post-video-controls" hidden>
-            <label for="post-video-url" data-i18n="post_video_label">Линк от YouTube или Vimeo</label>
-            <div class="post-video-input-row">
-              <input id="post-video-url" type="text" inputmode="url" autocomplete="off" placeholder="https://…">
-              <button id="post-video-confirm" class="primary-btn small-btn" type="button" data-i18n="post_video_attach">Добави</button>
-            </div>
-            <p id="post-video-status" role="status"></p>
-          </div>
+          <span class="post-photo-label" data-i18n="post_video_label">Видео</span>
+          <button type="button" class="ghost-btn small-btn" id="post-video-choose" data-i18n="post_video_choose">Добави видео</button>
+          <input id="post-video-input" hidden type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" multiple>
+          <small data-i18n="post_video_hint">MP4, MOV или WebM до 32 MB на файл.</small>
           <ul id="post-video-list" class="post-video-list" hidden></ul>
+          <p id="post-video-error" role="status"></p>
         </div>
         <div id="post-photo-field" class="wide post-photo-field">
           <span class="post-photo-label" data-i18n="form_label_photo">Снимки</span>
@@ -429,7 +425,11 @@
           </div>
         </div>
       </form>
-      <div class="actions-row editor-actions">
+      <div id="post-video-progress" class="post-video-progress" hidden tabindex="-1">
+        <label id="post-video-progress-label" for="post-video-progress-bar" role="status">Качване на видео…</label>
+        <progress id="post-video-progress-bar" max="100" value="0"></progress>
+      </div>
+      <div class="actions-row editor-actions" id="editor-actions">
         <button id="save-btn" class="primary-btn" type="button" data-i18n="save_btn">Запази</button>
         <button id="reset-btn" class="ghost-btn" type="button" data-i18n="reset_btn">Изчисти</button>
         <button id="delete-btn" class="ghost-btn danger-btn" type="button" style="display:none" data-i18n="delete_btn">Изтрий</button>

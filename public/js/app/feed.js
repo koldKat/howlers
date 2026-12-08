@@ -6,10 +6,10 @@ import {
   categoryLabel,
   entryMetaLine,
   renderEntryPhotos,
-  renderEntryBody,
   renderInlineContent,
 } from './entry-presentation.js';
 import { escapeHtml } from './format.js';
+import { renderEntryVideos } from './entry-videos.js';
 
 export function createFeedController(els, { feedLoader, onKids, onProfileState, onViewer }) {
   let latestState = null;
@@ -55,7 +55,8 @@ export function createFeedController(els, { feedLoader, onKids, onProfileState, 
         <div>${title}<div class="meta-line">${entryMetaLine(entry)}</div></div>
         ${entry.category ? `<span class="badge ${escapeHtml(categoryClass(entry.category))}">${escapeHtml(categoryLabel(entry.category))}</span>` : ''}
       </div>
-      ${renderEntryBody(entry.content)}
+      ${entry.content ? `<div class="entry-content">${renderInlineContent(entry.content)}</div>` : ''}
+      ${renderEntryVideos(entry)}
       ${renderEntryPhotos(entry, { eagerFirst: eagerPhotos })}
       ${editable ? `<div class="entry-meta">
         ${entry.isFavorite ? `<span class="tag-chip favorite-chip">${escapeHtml(t('tag_favorite'))}</span>` : ''}

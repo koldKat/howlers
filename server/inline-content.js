@@ -36,8 +36,4 @@ function renderInlineContent(value) {
   return html.replace(/\n/g, '<br>');
 }
 
-function renderEntryVideoLinks(videos) {
-  return videos.map(video => `<div class="entry-video"><a href="${escapeHtml(video.url)}" target="_blank" rel="noopener noreferrer">Отвори в ${video.provider}</a></div>`).join('');
-}
-
-module.exports = { renderInlineContent, renderEntryVideoLinks };
+module.exports = { renderInlineContent };

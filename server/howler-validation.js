@@ -8,7 +8,7 @@ const domain = require('../shared/domain');
 
 const VALID_CATEGORIES = new Set(domain.categories);
 const VALID_MOODS = new Set(domain.moods);
-const { limits } = domain;
+const { limits, video } = domain;
 
 function normalizeCategory(value) {
   return value || 'said';
@@ -45,9 +45,16 @@ function validateHowler(body) {
   if (photos.length > MAX_POST_PHOTOS) {
     return { error: `Можеш да добавиш най-много ${MAX_POST_PHOTOS} снимки.`, field: 'photo' };
   }
+  const videoIds = body.videoIds;
+  if (videoIds !== undefined && (!Array.isArray(videoIds) || videoIds.length > video.maxFiles ||
+      videoIds.some(id => typeof id !== 'string' || !/^[a-f0-9]{32}$/.test(id)) ||
+      new Set(videoIds).size !== videoIds.length)) {
+    return { error: 'Невалиден списък с видеа.', field: 'video' };
+  }
+  if (!title && videoIds?.length) title = 'Видео';
   if (!title && photos.length) title = 'Снимка';
   if (!title) return { error: 'Заглавието е задължително.', field: 'title' };
-  if (!quote && !story && !photos.length) return { error: 'Добави текст или снимка към записа.', field: 'content' };
+  if (!quote && !story && !photos.length && !videoIds?.length) return { error: 'Добави текст, снимка или видео към записа.', field: 'content' };
   if (title.length > limits.maxEntryTitleLength) return { error: 'Заглавието е прекалено дълго.', field: 'title' };
   if (hasCombinedContent && content.length > limits.maxEntryContentLength) return { error: 'Текстът на записа е прекалено дълъг.', field: 'content' };
   if (!hasCombinedContent && quote.length > limits.maxLegacyQuoteLength) return { error: 'Репликата е прекалено дълга.', field: 'content' };
@@ -64,7 +71,7 @@ function validateHowler(body) {
 
   return {
     childName, childNames, title, quote, story, photo, photos, happenedOn, ageNote,
-    category, mood, isFavorite, isPublic, tags,
+    category, mood, isFavorite, isPublic, tags, videoIds,
   };
 }
 

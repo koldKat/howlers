@@ -5,6 +5,7 @@ import { createChildPicker } from './app/child-picker.js';
 import { COPYRIGHT_START_YEAR } from './app/constants.js';
 import { bindBackdropDismiss, getAppElements } from './app/dom.js';
 import { createEditorTools } from './app/editor-tools.js';
+import { createVideoUploads } from './app/video-uploads.js';
 import { createFeedController } from './app/feed.js';
 import { createFeedLoader } from './app/feed-loading.js';
 import { formatDate, parseDateInput } from './app/format.js';
@@ -18,6 +19,8 @@ import { createProfileController } from './app/profile.js';
 const els = getAppElements();
 const feedLoader = createFeedLoader(els.feedList);
 const editorTools = createEditorTools(els);
+const videoUploads = createVideoUploads(els);
+let editorSaving = false, editorUploading = false;
 const childPicker = createChildPicker({
   container: els.childSelect,
   customInput: els.childName,
@@ -123,6 +126,7 @@ function openEditor() {
 }
 
 function closeEditor() {
+  if (editorUploading) return;
   els.editorOverlay.classList.remove('active');
   document.body.classList.remove('editor-open');
   els.formError.textContent = '';
@@ -154,6 +158,7 @@ const editorValidationFields = {
   title: [els.title],
   content: [els.content],
   photo: [els.postPhotoField],
+  video: [els.postVideoField],
   date: [els.happenedOn],
   category: [els.category],
   mood: [els.mood],
@@ -190,7 +195,7 @@ function entryPayload() {
     title: els.title.value.trim(),
     category: els.category.value,
     mood: els.mood.value,
-    content: editorTools.getContent(),
+    content: els.content.value.trim(),
     photo: photos[0] || '',
     photos,
     ageNote: els.ageNote.value.trim(),
@@ -206,9 +211,10 @@ function resetForm() {
   els.title.value = '';
   els.category.value = '';
   els.mood.value = '';
-  editorTools.loadContent('');
+  els.content.value = '';
   editorTools.resetTextTarget();
   editorTools.setPhotos([]);
+  videoUploads.load();
   childPicker.reset();
   els.tags.value = '';
   els.isFavorite.checked = false;
@@ -229,9 +235,10 @@ function fillForm(entry) {
   els.title.value = entry.title || '';
   els.category.value = entry.category || '';
   els.mood.value = entry.mood || '';
-  editorTools.loadContent(entry.content || [entry.quote, entry.story].filter(Boolean).join('\n\n'));
+  els.content.value = entry.content || [entry.quote, entry.story].filter(Boolean).join('\n\n');
   editorTools.resetTextTarget();
   editorTools.setPhotos(entry.photos || (entry.photo ? [entry.photo] : []));
+  videoUploads.load(entry.videos);
   childPicker.setAgeNote(entry.ageNote || '');
   els.tags.value = (entry.tags || []).join(', ');
   els.isFavorite.checked = Boolean(entry.isFavorite);
@@ -362,7 +369,24 @@ async function becomeGuest() {
 
 // ── CRUD ─────────────────────────────────────────────────────
 
+function lockVideoSave(locked) {
+  editorUploading = locked;
+  els.postVideoField.closest('form').inert = locked;
+  els.editorActions.inert = locked;
+  els.closeEditorBtn.disabled = locked;
+  els.postVideoProgress.hidden = !locked;
+  if (locked) els.postVideoProgress.focus({ preventScroll:true });
+}
+
+function updateVideoProgress(uploaded, total) {
+  const percent = total ? Math.min(100, Math.floor(uploaded * 100 / total)) : 0;
+  els.postVideoProgressBar.value = percent;
+  const label = t('post_video_uploading', { percent });
+  if (els.postVideoProgressLabel.textContent !== label) els.postVideoProgressLabel.textContent = label;
+}
+
 async function saveEntry() {
+  if (editorSaving) return;
   els.formError.textContent = '';
   clearEditorValidation();
   if (editorTools.isProcessingPhotos()) {
@@ -371,17 +395,34 @@ async function saveEntry() {
     return;
   }
   const id = els.entryId.value;
+  const input = entryPayload();
+  const includesUpload = videoUploads.hasFiles();
+  editorSaving = true;
   try {
+    if (includesUpload) {
+      lockVideoSave(true);
+      updateVideoProgress(0, 0);
+      input.videoIds = await videoUploads.upload(updateVideoProgress);
+      els.postVideoProgressLabel.textContent = t('post_video_saving');
+    } else {
+      input.videoIds = videoUploads.videoIds();
+    }
     const result = await apiFetch(id ? `/api/howlers/${id}` : '/api/howlers', {
       method: id ? 'PUT' : 'POST',
-      body: JSON.stringify(entryPayload()),
+      body: JSON.stringify(input),
     });
+    videoUploads.commit(input.videoIds);
+    if (includesUpload) lockVideoSave(false);
     feedController.render(result.state || await apiFetch('/api/state'));
     resetForm();
     closeEditor();
   } catch (error) {
     els.formError.textContent = error.message;
-    markEditorValidationError(error.field);
+    if (error.field) markEditorValidationError(error.field);
+    else if (includesUpload) markEditorValidationError('video');
+  } finally {
+    if (editorUploading) lockVideoSave(false);
+    editorSaving = false;
   }
 }
 
@@ -493,6 +534,10 @@ bindEntryVideos();
 datePicker.bindEvents();
 
 document.addEventListener('keydown', event => {
+  if (editorUploading) {
+    event.preventDefault();
+    return;
+  }
   if (event.key === 'Tab' && els.feedSidebar.classList.contains('mobile-open')) {
     const focusable = [...els.feedSidebar.querySelectorAll('button, input, select, textarea, a[href]')]
       .filter(element => !element.disabled && element.getClientRects().length);

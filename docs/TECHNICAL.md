@@ -98,7 +98,8 @@ Browser code:
 - `public/js/app/post-detail.js`: public/private-link detail dialog, browser history, and Web Share integration
 - `public/js/app/format.js`: escaping, dates, and data URL sizing
 - `public/js/app/image-viewer.js`: full-size entry-photo dialog controller
-- `public/js/app/entry-videos.js`: renders post video controls and creates the provider iframe on playback
+- `public/js/app/video-uploads.js`: file selection and upload progress during post save
+- `public/js/app/entry-videos.js`: manual playback of local entry video files
 - `public/js/app/kids.js`: child-list rendering and child create/delete actions
 - `public/js/app/profile.js`: profile modal, non-editable initial dialog focus, avatars, passwords, exports, and family invitations
 - `public/js/i18n.js`: locale loading and DOM translation
@@ -338,9 +339,11 @@ Server validation enforces:
 
 Entry validation errors include both `error` and a stable `field` name. The editor keeps the message in its bottom alert and applies `aria-invalid`, `aria-describedby`, and the red `editor-field-invalid` style to the matching control. Editing that control clears its visual error state and the stale message.
 
-An entry must contain text or at least one photo. A valid photo-only entry may use any valid past date and does not require filler text.
+An entry must contain text, at least one photo, or a completed video attachment. Photo-only and video-only entries do not require filler text.
 
-Video attachments are stored as ordered `[video]…[/video]` links in the existing content string. The shared domain parser validates and canonicalizes single-video HTTPS links from YouTube and Vimeo. The browser only creates the player iframe on playback and supplies only the site origin as a referrer. Server-rendered pages and exports provide links to the video. Provider permissions still govern playback.
+Video uploads reserve an ID with `POST /api/videos` and send chunks of up to 512 KiB with `PUT /api/videos/:id?offset=…`. A post may reference only finished uploads within its own family or new uploads owned by the saving account. The editor sends the final post request after the uploads finish. The server stores video files under `uploads/videos` by default, or under the path in `HOWLERS_VIDEO_DIR`. The SQLite backup contains attachment metadata. Include the video directory for a full media backup. Unattached uploads expire after one day.
+
+Playback is manual. Public videos honor post visibility on each byte-range request. Private video streaming requires a short-lived access ticket issued to a family member or viewer with the post’s private share link.
 
 Tags are normalized by trimming, removing empty values and duplicates, and keeping at most eight.
 

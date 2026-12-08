@@ -1,7 +1,8 @@
 import { t } from '../i18n.js';
 import { apiFetch } from './api.js';
-import { categoryClass, categoryLabel, entryMetaLine, renderEntryPhotos, renderEntryBody, renderInlineContent } from './entry-presentation.js';
+import { categoryClass, categoryLabel, entryMetaLine, renderEntryPhotos, renderInlineContent } from './entry-presentation.js';
 import { escapeHtml } from './format.js';
+import { renderEntryVideos } from './entry-videos.js';
 import { APP_NAME, EMOTICON_TOKEN_RE, ROOT_DESCRIPTION, ROOT_OG_DESCRIPTION, ROOT_TITLE } from './constants.js';
 
 const POST_PATH_RE = /^\/posts\/(\d+)$/;
@@ -19,7 +20,8 @@ function renderEntry(entry) {
       <h1 class="list-item-title">${renderInlineContent(entry.title)}</h1>
       <div class="meta-line">${entryMetaLine(entry)}</div>
     </div>${entry.category ? `<span class="badge ${escapeHtml(categoryClass(entry.category))}">${escapeHtml(categoryLabel(entry.category))}</span>` : ''}</div>
-    ${renderEntryBody(entry.content)}
+    ${entry.content ? `<div class="entry-content">${renderInlineContent(entry.content)}</div>` : ''}
+    ${renderEntryVideos(entry)}
     ${renderEntryPhotos(entry)}
   </article>`;
 }

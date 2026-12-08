@@ -24,6 +24,7 @@ const server = spawn(process.execPath, ['server.js'], {
     ...process.env,
     PORT: String(port),
     DATABASE_PATH: databasePath,
+    HOWLERS_VIDEO_DIR: path.join(tempDir, 'videos'),
     DISABLE_BACKUPS: '1',
   },
   stdio: ['ignore', 'pipe', 'pipe'],
@@ -614,7 +615,7 @@ async function main() {
     body: entryBody({ quote: '', story: '', photo: '' }),
   });
   assert.equal(result.status, 400);
-  assert.equal(result.body.error, 'Добави текст или снимка към записа.');
+  assert.equal(result.body.error, 'Добави текст, снимка или видео към записа.');
   assert.equal(result.body.field, 'content');
 
   result = await request('/api/howlers', {
@@ -1227,6 +1228,48 @@ async function main() {
   const placeholders = pagingIds.map(() => '?').join(', ');
   pagingCleanupDb.prepare(`DELETE FROM howlers WHERE id IN (${placeholders})`).run(...pagingIds);
   pagingCleanupDb.close();
+
+  // Saving a post must wait for every local video to finish.
+  const movie = Buffer.concat([Buffer.from([0,0,0,20]), Buffer.from('ftypisom'), Buffer.alloc(20)]);
+  const videoOwner = await register('video-owner');
+  const unrelatedViewer = await register('video-outsider');
+  const reserve = await request('/api/videos', { token:videoOwner, method:'POST',
+    body:{name:'First video.mp4',mime:'video/mp4',size:movie.length} });
+  assert.equal(reserve.status, 201);
+  const clip = reserve.body.id;
+  const uploadPath = '/api/videos/' + clip;
+  const videoEntry = entryBody({title:'',quote:'',story:'',videoIds:[clip]});
+  assert.equal((await request('/api/howlers', {token:videoOwner,method:'POST',body:videoEntry})).status, 400);
+  const part = await request(uploadPath + '?offset=0', {token:videoOwner,method:'PUT',bodyText:movie.subarray(0,16)});
+  assert.equal(part.status, 200);
+  assert.equal(part.body.received, 16);
+  assert.equal((await request('/api/howlers',{token:videoOwner,method:'POST',body:videoEntry})).status, 400);
+  const complete = await request(uploadPath + '?offset=16', {token:videoOwner,method:'PUT',bodyText:movie.subarray(16)});
+  assert.equal(complete.body.received, movie.length);
+  assert.equal((await request('/api/howlers',{token:unrelatedViewer,method:'POST',body:videoEntry})).status, 400);
+  const posted = await request('/api/howlers', {token:videoOwner,method:'POST',body:videoEntry});
+  assert.equal(posted.status, 200);
+  assert.equal(posted.body.entry.title, 'Видео');
+  assert.equal(posted.body.entry.videos[0].name, 'First video.mp4');
+  const postId = posted.body.entry.id;
+  assert.equal((await request(uploadPath + '/play',{method:'POST',body:{}})).status, 404);
+  assert.equal((await request(uploadPath + '/play',{token:unrelatedViewer,method:'POST',body:{}})).status, 404);
+  const play = await request(uploadPath + '/play',{token:videoOwner,method:'POST',body:{}});
+  assert.equal(play.status, 200);
+  const range = await request(play.body.url,{binary:true,headers:{Range:'bytes=0-11'}});
+  assert.equal(range.status, 206);
+  assert.deepEqual(range.body, movie.subarray(0,12));
+  assert.equal((await request(uploadPath+'/stream',{binary:true})).status,404);
+  const shared = await request('/api/howlers/'+postId+'/share',{token:videoOwner,method:'POST'});
+  const ends = shared.body.path.split('/');
+  const visitor = await request(uploadPath+'/play',{method:'POST',body:{shareToken:ends.at(-1)}});
+  assert.equal(visitor.status,200);
+  assert.equal((await request(visitor.body.url,{binary:true})).status,200);
+  const pub = await request('/api/howlers/'+postId,{token:videoOwner,method:'PUT',body:{...videoEntry,isPublic:true}});
+  assert.equal(pub.status,200);
+  assert.deepEqual((await request(uploadPath+'/stream',{binary:true})).body,movie);
+  assert.equal((await request('/api/howlers/'+postId,{token:videoOwner,method:'PUT',body:entryBody({videoIds:[]})})).status,200);
+  assert.equal((await request(uploadPath+'/stream',{binary:true})).status,404);
 
   for (let attempt = 0; attempt < 8; attempt += 1) {
     assert.equal((await request('/api/login', {

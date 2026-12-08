@@ -2,7 +2,7 @@
 
 const db = require('./db');
 const { send } = require('./http');
-const { renderInlineContent, renderEntryVideoLinks } = require('./inline-content');
+const { renderInlineContent } = require('./inline-content');
 const { formatBulgarianDate } = require('./date-validation');
 const domain = require('../shared/domain');
 
@@ -27,9 +27,7 @@ function sendTxtExport(req, res, session, entries) {
     if (e.ageNote) lines.push(`Възраст:    ${e.ageNote}`);
     if (e.category) lines.push(`Категория:  ${e.category}`);
     if (e.mood) lines.push(`Настроение: ${e.mood}`);
-    const content = domain.videos.split(e.content);
-    if (content.text) lines.push(`\n${content.text}`);
-    for (const video of content.videos) lines.push(`Видео:      ${video.url}`);
+    if (e.content) lines.push(`\n${e.content}`);
     const photos = Array.isArray(e.photos) ? e.photos : (e.photo ? [e.photo] : []);
     if (photos.length) lines.push(`[Прикачени снимки: ${photos.length}]`);
     if ((e.tags || []).length) lines.push(`Тагове:     ${e.tags.join(', ')}`);
@@ -44,9 +42,7 @@ function sendTxtExport(req, res, session, entries) {
 
 function sendPrintExport(res, session, entries) {
   const name = session.display_name || session.username;
-  const cards = entries.map(e => {
-    const content = domain.videos.split(e.content);
-    return `
+  const cards = entries.map(e => `
       <div class="card">
         <div class="card-head">
           <div>
@@ -55,14 +51,12 @@ function sendPrintExport(res, session, entries) {
           </div>
           ${e.category ? `<span class="badge">${escapeHtml(e.category)}</span>` : ''}
         </div>
-        ${content.text ? `<div class="content">${renderInlineContent(content.text)}</div>` : ''}
-        ${renderEntryVideoLinks(content.videos)}
+        ${e.content ? `<div class="content">${renderInlineContent(e.content)}</div>` : ''}
         ${(Array.isArray(e.photos) ? e.photos : (e.photo ? [e.photo] : []))
           .map(photo => `<img class="photo" src="${escapeHtml(photo)}" alt="">`).join('')}
         ${e.mood ? `<div class="mood">${escapeHtml(e.mood)}</div>` : ''}
         ${(e.tags || []).length ? `<div class="tags">${e.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
-      </div>`;
-  }).join('');
+      </div>`).join('');
 
   const html = `<!DOCTYPE html>
 <html lang="bg"><head>
