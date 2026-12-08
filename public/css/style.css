@@ -906,6 +906,71 @@ body.post-detail-open { overflow: hidden; }
 .inline-emote-btn svg { width: 27px; height: 27px; }
 .inline-emote-btn:hover { transform: translateY(-1px); border-color: rgba(255, 171, 53, 0.5); background: #fffaf0; }
 .inline-emote-btn:focus-visible { outline: 3px solid rgba(72, 191, 174, 0.22); outline-offset: 2px; }
+.post-video-field {
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem;
+}
+
+.post-video-controls,
+.post-video-list {
+  width: 100%;
+}
+
+.post-video-controls:not([hidden]) {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.post-video-input-row,
+.post-video-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.post-video-input-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.post-video-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.post-video-list li {
+  justify-content: space-between;
+}
+
+#post-video-status {
+  margin: 0;
+}
+
+#post-video-status:empty {
+  display: none;
+}
+
+.entry-video {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.65rem;
+  margin: 0.4rem 0;
+}
+
+.entry-video iframe {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #101721;
+}
+
 .post-photo-field { display: grid; gap: 0.35rem; }
 .post-photo-label { font-size: 0.82rem; color: var(--muted); }
 .post-photo-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }

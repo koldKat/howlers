@@ -13,6 +13,8 @@ import { categoryLabel, emoticonLabel, moodLabel } from './entry-presentation.js
 import { dataUrlBytes, escapeHtml } from './format.js';
 
 export function createEditorTools(elements) {
+  const videos = globalThis.HowlersDomain.videos;
+  let postVideos = [];
   let postPhotos = [];
   let photoWorkId = 0;
   let processingPhotos = false;
@@ -97,6 +99,51 @@ export function createEditorTools(elements) {
     target.setRangeText(`:${slug}:`, start, end, 'end');
     target.dispatchEvent(new Event('input', { bubbles: true }));
     target.focus();
+  }
+
+  function setVideoControls(open) {
+    elements.postVideoControls.hidden = !open;
+    elements.postVideoToggle.setAttribute('aria-expanded', String(open));
+    elements.postVideoStatus.textContent = '';
+    elements.postVideoUrl.removeAttribute('aria-invalid');
+    if (open) elements.postVideoUrl.focus();
+    else elements.postVideoUrl.value = '';
+  }
+
+  function renderVideos() {
+    elements.postVideoList.innerHTML = postVideos.map((video, index) => {
+      const open = t('post_video_open', { provider: video.provider });
+      const remove = t('post_video_remove');
+      return '<li><a href="' + escapeHtml(video.url) + '" target="_blank" rel="noopener noreferrer">' +
+        escapeHtml(open) + '</a><button type="button" class="ghost-btn small-btn" data-remove-video="' + index +
+        '" aria-label="' + escapeHtml(remove) + '" data-tooltip="' + escapeHtml(remove) + '">×</button></li>';
+    }).join('');
+    elements.postVideoList.hidden = postVideos.length === 0;
+  }
+
+  function errorVideo(message) {
+    elements.postVideoStatus.textContent = message;
+    elements.postVideoUrl.setAttribute('aria-invalid', 'true');
+    elements.postVideoUrl.focus();
+  }
+
+  function addVideo() {
+    const video = videos.parseUrl(elements.postVideoUrl.value);
+    if (!video) return errorVideo(t('post_video_invalid'));
+    if (postVideos.some(existing => existing.url === video.url)) return errorVideo(t('post_video_duplicate'));
+    if (postVideos.length >= videos.max) return errorVideo(t('post_video_limit', { count: videos.max }));
+    postVideos.push(video);
+    renderVideos();
+    setVideoControls(false);
+    elements.postVideoToggle.focus();
+  }
+
+  function loadContent(value) {
+    const content = videos.split(value);
+    elements.content.value = content.text;
+    postVideos = content.videos;
+    setVideoControls(false);
+    renderVideos();
   }
 
   function setPhotoProcessing(processing) {
@@ -202,6 +249,23 @@ export function createEditorTools(elements) {
     });
   }
 
+  elements.postVideoToggle.addEventListener('click', () => setVideoControls(elements.postVideoControls.hidden));
+  elements.postVideoConfirm.addEventListener('click', addVideo);
+  elements.postVideoUrl.addEventListener('keydown', event => {
+    if (event.key === 'Enter') { event.preventDefault(); addVideo(); }
+  });
+  elements.postVideoUrl.addEventListener('input', () => {
+    elements.postVideoUrl.removeAttribute('aria-invalid');
+    elements.postVideoStatus.textContent = '';
+  });
+  elements.postVideoList.addEventListener('click', event => {
+    const button = event.target.closest('[data-remove-video]');
+    if (!button) return;
+    postVideos.splice(Number(button.dataset.removeVideo), 1);
+    renderVideos();
+    elements.postVideoToggle.focus();
+  });
+
   elements.postPhotoInput.addEventListener('change', async event => {
     const files = [...event.target.files];
     event.target.value = '';
@@ -260,6 +324,8 @@ export function createEditorTools(elements) {
   });
 
   return {
+    getContent: () => videos.join(elements.content.value, postVideos),
+    loadContent,
     getPhotos: () => [...postPhotos],
     isProcessingPhotos: () => processingPhotos,
     initializeControls,

@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const db = require('./db');
 const { PORT } = require('./config');
-const { renderInlineContent } = require('./inline-content');
+const { renderInlineContent, renderEntryVideoLinks } = require('./inline-content');
 const { formatBulgarianDate } = require('./date-validation');
 const domain = require('../shared/domain');
 
@@ -32,7 +32,7 @@ function stripEntryMarkup(value) {
 }
 
 function entryDescription(entry) {
-  const text = stripEntryMarkup(entry.content || entry.title);
+  const text = stripEntryMarkup(domain.videos.split(entry.content).text || entry.title);
   return text.length > 155 ? `${text.slice(0, 152).trim()}...` : text;
 }
 
@@ -47,10 +47,12 @@ function renderEntryPhotos(entry, title) {
 
 function renderServerEntry(entry) {
   const title = stripEntryMarkup(entry.title) || entry.title;
+  const content = domain.videos.split(entry.content);
   const meta = [entry.childName, formatBulgarianDate(entry.happenedOn), entry.ageNote].filter(Boolean).map(escHtml).join(' &bull; ');
   return `<article class="list-item post-detail-entry">
     <div class="list-item-head"><div><h1 class="list-item-title">${renderInlineContent(entry.title)}</h1><div class="meta-line">${meta}</div></div></div>
-    ${entry.content ? `<div class="entry-content">${renderInlineContent(entry.content)}</div>` : ''}
+    ${content.text ? `<div class="entry-content">${renderInlineContent(content.text)}</div>` : ''}
+    ${renderEntryVideoLinks(content.videos)}
     ${renderEntryPhotos(entry, title)}
   </article>`;
 }

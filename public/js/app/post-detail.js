@@ -1,6 +1,6 @@
 import { t } from '../i18n.js';
 import { apiFetch } from './api.js';
-import { categoryClass, categoryLabel, entryMetaLine, renderEntryPhotos, renderInlineContent } from './entry-presentation.js';
+import { categoryClass, categoryLabel, entryMetaLine, renderEntryPhotos, renderEntryBody, renderInlineContent } from './entry-presentation.js';
 import { escapeHtml } from './format.js';
 import { APP_NAME, EMOTICON_TOKEN_RE, ROOT_DESCRIPTION, ROOT_OG_DESCRIPTION, ROOT_TITLE } from './constants.js';
 
@@ -19,7 +19,7 @@ function renderEntry(entry) {
       <h1 class="list-item-title">${renderInlineContent(entry.title)}</h1>
       <div class="meta-line">${entryMetaLine(entry)}</div>
     </div>${entry.category ? `<span class="badge ${escapeHtml(categoryClass(entry.category))}">${escapeHtml(categoryLabel(entry.category))}</span>` : ''}</div>
-    ${entry.content ? `<div class="entry-content">${renderInlineContent(entry.content)}</div>` : ''}
+    ${renderEntryBody(entry.content)}
     ${renderEntryPhotos(entry)}
   </article>`;
 }
@@ -78,6 +78,7 @@ export function createPostDetailController(elements) {
   function hide() {
     requestSequence += 1;
     if (elements.postDetailDialog.open) elements.postDetailDialog.close();
+    elements.postDetailBody.replaceChildren();
     document.body.classList.remove('post-detail-open');
     elements.postDetailShareStatus.textContent = '';
     document.title = ROOT_TITLE;

@@ -355,6 +355,18 @@
             <div class="inline-emote-picker" data-emote-target="content" aria-label="Добави емотикон в записа"></div>
           </div>
         </label>
+        <div id="post-video-field" class="wide post-video-field">
+          <button id="post-video-toggle" class="ghost-btn small-btn" type="button" aria-expanded="false" aria-controls="post-video-controls" data-i18n="post_video_add">Добави видео</button>
+          <div id="post-video-controls" class="post-video-controls" hidden>
+            <label for="post-video-url" data-i18n="post_video_label">Линк от YouTube или Vimeo</label>
+            <div class="post-video-input-row">
+              <input id="post-video-url" type="text" inputmode="url" autocomplete="off" placeholder="https://…">
+              <button id="post-video-confirm" class="primary-btn small-btn" type="button" data-i18n="post_video_attach">Добави</button>
+            </div>
+            <p id="post-video-status" role="status"></p>
+          </div>
+          <ul id="post-video-list" class="post-video-list" hidden></ul>
+        </div>
         <div id="post-photo-field" class="wide post-photo-field">
           <span class="post-photo-label" data-i18n="form_label_photo">Снимки</span>
           <div class="post-photo-actions">

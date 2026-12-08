@@ -10,6 +10,7 @@ import { createFeedLoader } from './app/feed-loading.js';
 import { formatDate, parseDateInput } from './app/format.js';
 import { createKidsController } from './app/kids.js';
 import { createImageViewer } from './app/image-viewer.js';
+import { bindEntryVideos } from './app/entry-videos.js';
 import { createDatePicker } from './app/date-picker.js';
 import { createPostDetailController } from './app/post-detail.js';
 import { createProfileController } from './app/profile.js';
@@ -189,7 +190,7 @@ function entryPayload() {
     title: els.title.value.trim(),
     category: els.category.value,
     mood: els.mood.value,
-    content: els.content.value.trim(),
+    content: editorTools.getContent(),
     photo: photos[0] || '',
     photos,
     ageNote: els.ageNote.value.trim(),
@@ -205,7 +206,7 @@ function resetForm() {
   els.title.value = '';
   els.category.value = '';
   els.mood.value = '';
-  els.content.value = '';
+  editorTools.loadContent('');
   editorTools.resetTextTarget();
   editorTools.setPhotos([]);
   childPicker.reset();
@@ -228,7 +229,7 @@ function fillForm(entry) {
   els.title.value = entry.title || '';
   els.category.value = entry.category || '';
   els.mood.value = entry.mood || '';
-  els.content.value = entry.content || [entry.quote, entry.story].filter(Boolean).join('\n\n');
+  editorTools.loadContent(entry.content || [entry.quote, entry.story].filter(Boolean).join('\n\n'));
   editorTools.resetTextTarget();
   editorTools.setPhotos(entry.photos || (entry.photo ? [entry.photo] : []));
   childPicker.setAgeNote(entry.ageNote || '');
@@ -488,6 +489,7 @@ bindBackdropDismiss(els.authModal, authController.close);
 kidsController.bindEvents();
 postDetailController.bindEvents();
 imageViewer.bindEvents();
+bindEntryVideos();
 datePicker.bindEvents();
 
 document.addEventListener('keydown', event => {

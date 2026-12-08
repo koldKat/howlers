@@ -98,6 +98,7 @@ Browser code:
 - `public/js/app/post-detail.js`: public/private-link detail dialog, browser history, and Web Share integration
 - `public/js/app/format.js`: escaping, dates, and data URL sizing
 - `public/js/app/image-viewer.js`: full-size entry-photo dialog controller
+- `public/js/app/entry-videos.js`: renders post video controls and creates the provider iframe on playback
 - `public/js/app/kids.js`: child-list rendering and child create/delete actions
 - `public/js/app/profile.js`: profile modal, non-editable initial dialog focus, avatars, passwords, exports, and family invitations
 - `public/js/i18n.js`: locale loading and DOM translation
@@ -338,6 +339,8 @@ Server validation enforces:
 Entry validation errors include both `error` and a stable `field` name. The editor keeps the message in its bottom alert and applies `aria-invalid`, `aria-describedby`, and the red `editor-field-invalid` style to the matching control. Editing that control clears its visual error state and the stale message.
 
 An entry must contain text or at least one photo. A valid photo-only entry may use any valid past date and does not require filler text.
+
+Video attachments are stored as ordered `[video]…[/video]` links in the existing content string. The shared domain parser validates and canonicalizes single-video HTTPS links from YouTube and Vimeo. The browser only creates the player iframe on playback and supplies only the site origin as a referrer. Server-rendered pages and exports provide links to the video. Provider permissions still govern playback.
 
 Tags are normalized by trimming, removing empty values and duplicates, and keeping at most eight.
 
