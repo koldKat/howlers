@@ -823,6 +823,8 @@ body.post-detail-open { overflow: hidden; }
 }
 .child-choice {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
   display: inline-flex !important;
   flex-direction: row !important;
   align-items: center;
@@ -838,7 +840,11 @@ body.post-detail-open { overflow: hidden; }
   height: 16px;
   accent-color: var(--teal);
 }
-.child-choice span { color: var(--text) !important; }
+.child-choice span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text) !important;
+}
 .child-picker-empty {
   align-self: center;
   padding: 0.12rem 0.2rem;
@@ -927,7 +933,22 @@ body.post-detail-open { overflow: hidden; }
 }
 
 .post-video-list span {
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.post-video-list button {
+  flex-shrink: 0;
+}
+
+.post-video-list button[data-tooltip]::after {
+  left: auto;
+  right: 0;
+  transform: translateY(4px);
+}
+
+.post-video-list button[data-tooltip]:is(:hover, :focus-visible)::after {
+  transform: translateY(0);
 }
 
 #post-video-error {
@@ -1166,9 +1187,11 @@ body.post-detail-open { overflow: hidden; }
 }
 #editor-overlay.active { display: flex; }
 #editor-dialog {
-  width: min(960px, calc(100vw - 32px));
+  width: min(960px, 100%);
+  min-width: 0;
   max-height: min(90dvh, 1100px);
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 .editor-dialog-head {
   position: sticky;
@@ -1521,8 +1544,8 @@ body.editor-open, body.profile-open { overflow: hidden; }
   .stat-card small { white-space: normal; }
 
   /* Buttons */
-  .config-grid { grid-template-columns: 1fr; }
-  .editor-advanced-grid { grid-template-columns: 1fr; }
+  .config-grid { grid-template-columns: minmax(0, 1fr); }
+  .editor-advanced-grid { grid-template-columns: minmax(0, 1fr); }
   .auth-actions > button,
   .editor-actions > button,
   .profile-section .actions-row > button,
@@ -1559,11 +1582,10 @@ body.editor-open, body.profile-open { overflow: hidden; }
     align-items: stretch;
   }
   #editor-dialog {
-    width: 100vw;
+    width: 100%;
     height: 100%;
     max-height: 100%;
     border-radius: 0;
-    overflow-y: auto;
   }
 
   /* Profile modal - full visible viewport */
