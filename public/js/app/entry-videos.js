@@ -46,7 +46,7 @@ export function bindEntryVideos() {
         button.disabled = false;
       });
       button.replaceWith(player);
-      player.focus();
+      player.focus({ preventScroll: true });
       // This call is reached only from the viewer's play-button click.
       await player.play().catch(() => {});
     } catch (error) {
