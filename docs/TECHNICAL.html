@@ -81,6 +81,7 @@ npm start</code></pre>
 <li><code>server/static.js</code>: static files under <code>public/</code> plus the shared browser/server domain module at <code>/js/domain.js</code></li>
 <li><code>server/public.js</code>: public and private-link post HTML, sitemap, and robots output</li>
 <li><code>server/export.js</code>: TXT and print/PDF export rendering</li>
+<li><code>server/archive-export.js</code>: streaming ZIP export with an offline index, structured post data and stored media</li>
 <li><code>server/image-validation.js</code>: raster data URL size and signature checks</li>
 <li><code>server/howler-validation.js</code>: entry normalization and validation</li>
 <li><code>server/inline-content.js</code>: safe server-side formatting and SVG emoticon rendering for direct pages and print export</li>
@@ -259,9 +260,11 @@ npm start</code></pre>
 </ul>
 <h3>Export</h3>
 <ul>
+<li><code>GET /api/export?format=zip</code>: streams the signed-in user’s full family archive as a ZIP attachment</li>
 <li><code>GET /api/export?format=txt</code>: downloads UTF-8 plain text</li>
 <li><code>GET /api/export?format=pdf</code>: returns print-oriented HTML and opens the browser print dialog</li>
 </ul>
+<p>The ZIP contains <code>index.html</code>, <code>entries.json</code>, and the stored photo and video files referenced by both. It uses the same family access scope as TXT and PDF. The server decodes one photo at a time and streams video from disk. It sends already-compressed media unchanged and streams the ZIP in the response without creating a temporary archive. The response is private and is never cached.</p>
 <p>The PDF route does not generate a PDF file on the server. The user selects PDF in the browser print dialog.</p>
 <p>TXT export records the number of attached photos but cannot contain image files. Print/PDF embeds every attached photo and permits a multi-photo card to continue across pages while keeping each image intact. Neither format is a machine-restorable archive of the stored image data.</p>
 <h3>Admin</h3>

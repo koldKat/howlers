@@ -8,12 +8,11 @@ const { pipeline } = require('node:stream/promises');
 const db = require('../db/connection');
 const accounts = require('../db/accounts');
 const { idPattern, limits, videoCanPlay } = require('../db/videos');
-const { APP_ROOT } = require('../config');
+const { VIDEO_DIR: directory } = require('../config');
 const { authenticate } = require('../auth');
 const { readBody, send, tokenFromReq } = require('../http');
 const { ensureVideoPoster, backfillVideoPosters, getVideoPoster } = require('../video-posters');
 
-const directory = process.env.HOWLERS_VIDEO_DIR || path.join(APP_ROOT, 'uploads', 'videos');
 const filePath = id => path.join(directory, id);
 const signingKey = crypto.randomBytes(32);
 const inFlight = new Set();

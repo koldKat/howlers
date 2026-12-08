@@ -300,6 +300,9 @@ export function createProfileController(elements, { getViewer, setViewer, onFami
   elements.saveIdentityBtn.addEventListener('click', saveIdentity);
   elements.savePasswordBtn.addEventListener('click', savePassword);
   elements.profileSendInviteBtn.addEventListener('click', sendInvite);
+  elements.exportZipBtn?.addEventListener('click', () => {
+    window.location.href = `/api/export?format=zip&token=${encodeURIComponent(getToken())}`;
+  });
   elements.exportTxtBtn.addEventListener('click', () => {
     window.location.href = `/api/export?format=txt&token=${encodeURIComponent(getToken())}`;
   });

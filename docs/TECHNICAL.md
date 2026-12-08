@@ -70,6 +70,7 @@ Server composition:
 - `server/static.js`: static files under `public/` plus the shared browser/server domain module at `/js/domain.js`
 - `server/public.js`: public and private-link post HTML, sitemap, and robots output
 - `server/export.js`: TXT and print/PDF export rendering
+- `server/archive-export.js`: streaming ZIP export with an offline index, structured post data and stored media
 - `server/image-validation.js`: raster data URL size and signature checks
 - `server/howler-validation.js`: entry normalization and validation
 - `server/inline-content.js`: safe server-side formatting and SVG emoticon rendering for direct pages and print export
@@ -296,8 +297,11 @@ Private and public feed queries sort by immutable `created_at DESC, id DESC`. `h
 
 ### Export
 
+- `GET /api/export?format=zip`: streams the signed-in user’s full family archive as a ZIP attachment
 - `GET /api/export?format=txt`: downloads UTF-8 plain text
 - `GET /api/export?format=pdf`: returns print-oriented HTML and opens the browser print dialog
+
+The ZIP contains `index.html`, `entries.json`, and the stored photo and video files referenced by both. It uses the same family access scope as TXT and PDF. The server decodes one photo at a time and streams video from disk. It sends already-compressed media unchanged and streams the ZIP in the response without creating a temporary archive. The response is private and is never cached.
 
 The PDF route does not generate a PDF file on the server. The user selects PDF in the browser print dialog.
 

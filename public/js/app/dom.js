@@ -62,6 +62,7 @@ export function getAppElements() {
     profileConfirmPw:      document.getElementById('profile-confirm-pw'),
     profilePwError:        document.getElementById('profile-pw-error'),
     savePasswordBtn:       document.getElementById('save-password-btn'),
+    exportZipBtn:          document.getElementById('export-zip-btn'),
     exportTxtBtn:          document.getElementById('export-txt-btn'),
     exportPdfBtn:          document.getElementById('export-pdf-btn'),
     // Kids panel

@@ -50,7 +50,7 @@
   "guest_promo_parents_title": "Не разчитай само на своята памет",
   "guest_promo_parents_text": "Покани друг родител, за да добавяте бисери заедно. Някой все ще помни продължението.",
   "guest_promo_export_title": "За баби, дядовци и принтери",
-  "guest_promo_export_text": "Архивът може да се изтегли като TXT или да се запази като PDF, ако някой поиска „да го има на хартия“.",
+  "guest_promo_export_text": "Изтегли целия архив със снимки и видеа като ZIP, или запази записите в TXT или PDF за печат.",
   "guest_promo_cta": "Създай личен архив",
 
   "panel_summary_title": "Семеен преглед",
@@ -267,6 +267,7 @@
   "profile_decline_invite": "Откажи",
   "profile_cancel_invite": "Отмени поканата",
   "profile_section_export": "Изнасяне на семейния архив",
+  "profile_export_zip": "Изтегли целия архив (ZIP)",
   "profile_export_txt": "Изтегли като TXT",
   "profile_export_pdf": "Печат / Запис като PDF",
   "profile_saved": "Запазено ✓",

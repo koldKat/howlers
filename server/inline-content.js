@@ -10,13 +10,13 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;');
 }
 
-function renderInlineContent(value) {
+function renderInlineContent(value, emoticonAsset = domain.assets.emoticons) {
   const text = String(value || '');
   let html = '';
   let lastIndex = 0;
   text.replace(EMOTICON_PATTERN, (token, slug, offset) => {
     html += escapeHtml(text.slice(lastIndex, offset));
-    html += `<svg class="inline-emoticon" viewBox="0 0 64 64" aria-label="${escapeHtml(slug)}"><use href="${domain.assets.emoticons}#${slug}"></use></svg>`;
+    html += `<svg class="inline-emoticon" viewBox="0 0 64 64" aria-label="${escapeHtml(slug)}"><use href="${escapeHtml(emoticonAsset)}#${slug}"></use></svg>`;
     lastIndex = offset + token.length;
     return token;
   });

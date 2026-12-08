@@ -16,6 +16,7 @@
     "prepare": "node scripts/install-hooks.js"
   },
   "dependencies": {
-    "better-sqlite3": "^9.4.3"
+    "better-sqlite3": "^9.4.3",
+    "yazl": "3.3.1"
   }
 }

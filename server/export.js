@@ -2,6 +2,7 @@
 
 const db = require('./db');
 const { send } = require('./http');
+const { sendZipExport } = require('./archive-export');
 const { renderInlineContent } = require('./inline-content');
 const { formatBulgarianDate } = require('./date-validation');
 const domain = require('../shared/domain');
@@ -94,6 +95,11 @@ ${cards}
 function handleExport(req, res, session) {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const format = url.searchParams.get('format') || 'txt';
+  if (format === 'zip') return sendZipExport(res, session);
+
+  if (format !== 'txt' && format !== 'pdf') {
+    return send(res, 400, { error: 'Непознат формат. Използвай ZIP, TXT или PDF.' });
+  }
   const entries = db.listHowlers(session.user_id);
 
   if (format === 'txt') {
@@ -101,12 +107,7 @@ function handleExport(req, res, session) {
     return;
   }
 
-  if (format === 'pdf') {
-    sendPrintExport(res, session, entries);
-    return;
-  }
-
-  send(res, 400, { error: 'Непознат формат. Използвай ?format=txt или ?format=pdf.' });
+  sendPrintExport(res, session, entries);
 }
 
 module.exports = { handleExport };

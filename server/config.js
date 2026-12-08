@@ -6,6 +6,7 @@ const domain = require('../shared/domain');
 const APP_ROOT = path.join(__dirname, '..');
 const PORT = Number(process.env.PORT || 3019);
 const ROOT = path.join(APP_ROOT, 'public');
+const VIDEO_DIR = process.env.HOWLERS_VIDEO_DIR || path.join(APP_ROOT, 'uploads', 'videos');
 const BACKUP_DIR = path.join(APP_ROOT, 'backups');
 const BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const BACKUP_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -39,6 +40,7 @@ module.exports = {
   APP_ROOT,
   PORT,
   ROOT,
+  VIDEO_DIR,
   BACKUP_DIR,
   BACKUP_INTERVAL_MS,
   BACKUP_RETENTION_MS,

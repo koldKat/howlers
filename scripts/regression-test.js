@@ -1067,6 +1067,27 @@ async function main() {
   assert.match(result.body, /A \[i\]silly ending :silly:\[\/i\] then \[s\]angry :angry:\[\/s\]/);
   assert.match(result.body, /\[Прикачени снимки: 2\]/);
 
+  assert.equal((await request('/api/export?format=zip')).status, 401);
+  const familyArchive = await request('/api/export?format=zip', { token: beta, binary: true });
+  assert.equal(familyArchive.status, 200);
+  assert.equal(familyArchive.headers.get('content-type'), 'application/zip');
+  assert.match(familyArchive.headers.get('content-disposition'), /^attachment; filename="biseri-/);
+  assert.equal(familyArchive.headers.get('cache-control'), 'private, no-store');
+  const familyZip = path.join(tempDir, 'family.zip');
+  fs.writeFileSync(familyZip, familyArchive.body);
+  execFileSync('unzip', ['-tq', familyZip]);
+  const familyEntries = JSON.parse(execFileSync('unzip', ['-p', familyZip, 'entries.json']));
+  const familyHtml = execFileSync('unzip', ['-p', familyZip, 'index.html'], { encoding: 'utf8' });
+  assert.match(familyHtml, /<use href="#laugh"><\/use>/);
+  assert.match(familyHtml, /Beta entry/);
+  const photoEntry = familyEntries.find(entry => entry.photos.length === 2);
+  assert.equal(photoEntry.photos.length, 2);
+  for (const file of photoEntry.photos) {
+    assert.match(file, /^media\/\d+\/photo-\d+\.png$/);
+    assert.deepEqual(execFileSync('unzip', ['-p', familyZip, file]), Buffer.from(TINY_PNG.split(',')[1], 'base64'));
+    assert.ok(familyHtml.includes(`src="${file}"`));
+  }
+
   result = await request('/api/export?format=pdf', { token: beta, raw: true });
   assert.match(result.body, /<use href="\/emoticons\.svg#laugh"><\/use>/);
   assert.match(result.body, /<use href="\/emoticons\.svg#silly"><\/use>/);
@@ -1224,6 +1245,13 @@ async function main() {
   assert.equal(result.body.page.total, 1);
   assert.equal(result.body.entries[0].title, 'Deep archive needle');
 
+  const fullZip = path.join(tempDir, 'full.zip');
+  const fullArchive = await request('/api/export?format=zip&token=' + encodeURIComponent(alpha), { binary: true });
+  assert.equal(fullArchive.status, 200);
+  fs.writeFileSync(fullZip, fullArchive.body);
+  const fullEntries = JSON.parse(execFileSync('unzip', ['-p', fullZip, 'entries.json']));
+  assert.ok(pagingIds.every(id => fullEntries.some(entry => entry.id === id)));
+
   const pagingCleanupDb = new Database(databasePath);
   const placeholders = pagingIds.map(() => '?').join(', ');
   pagingCleanupDb.prepare(`DELETE FROM howlers WHERE id IN (${placeholders})`).run(...pagingIds);
@@ -1263,6 +1291,25 @@ async function main() {
   assert.equal(poster.headers.get('content-type'),'image/jpeg');
   assert.equal(poster.body.subarray(0,2).toString('hex'),'ffd8');
   const postId = posted.body.entry.id;
+  const movieZip = path.join(tempDir, 'movies.zip');
+  const movieArchive = await request('/api/export?format=zip', { token: videoOwner, binary: true });
+  assert.equal(movieArchive.status, 200);
+  fs.writeFileSync(movieZip, movieArchive.body);
+  execFileSync('unzip', ['-tq', movieZip]);
+  const movieEntries = JSON.parse(execFileSync('unzip', ['-p', movieZip, 'entries.json']));
+  assert.deepEqual(movieEntries.map(entry => entry.id), [postId]);
+  const archivedVideo = movieEntries[0].videos[0];
+  assert.equal(archivedVideo.name, 'First video.webm');
+  assert.deepEqual(execFileSync('unzip', ['-p', movieZip, archivedVideo.file]), movie);
+  const movieHtml = execFileSync('unzip', ['-p', movieZip, 'index.html'], { encoding: 'utf8' });
+  assert.ok(movieHtml.includes(`<video controls preload="none" playsinline src="${archivedVideo.file}"`));
+
+  const outsiderArchive = await request('/api/export?format=zip', { token: unrelatedViewer, binary: true });
+  assert.equal(outsiderArchive.status, 200);
+  const outsiderZip = path.join(tempDir, 'outsider.zip');
+  fs.writeFileSync(outsiderZip, outsiderArchive.body);
+  assert.deepEqual(JSON.parse(execFileSync('unzip', ['-p', outsiderZip, 'entries.json'])), []);
+  assert.equal(execFileSync('unzip', ['-Z1', outsiderZip], { encoding: 'utf8' }).trim(), 'index.html\nentries.json');
   assert.equal((await request(uploadPath + '/play',{method:'POST',body:{}})).status, 404);
   assert.equal((await request(uploadPath + '/play',{token:unrelatedViewer,method:'POST',body:{}})).status, 404);
   const play = await request(uploadPath + '/play',{token:videoOwner,method:'POST',body:{}});

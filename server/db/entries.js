@@ -188,6 +188,20 @@ function listHowlers(userId) {
     .all(familyId).map(row => mapEntry(row, familyKids));
 }
 
+// Read one post at a time and keep only the metadata needed to build the ZIP.
+function getHowlerArchiveEntries(userId) {
+  const familyId = getFamilyIdForUser(userId);
+  const familyKids = listFamilyKids(familyId);
+  const rows = db.prepare(`SELECT * FROM howlers WHERE family_id = ?
+    ORDER BY created_at DESC, id DESC`).iterate(familyId);
+  const entries = [];
+  for (const row of rows) {
+    const { photo, photos, ...entry } = mapEntry(row, familyKids);
+    entries.push({ ...entry, photoTypes: photos.map(data => data.slice(0, data.indexOf(';'))) });
+  }
+  return entries;
+}
+
 function getHowler(userId, howlerId) {
   const row = db.prepare('SELECT * FROM howlers WHERE family_id = ? AND id = ?')
     .get(getFamilyIdForUser(userId), howlerId);
@@ -327,7 +341,7 @@ function getSummary(userId) {
 }
 
 module.exports = {
-  listHowlers, listHowlersPage, getHowler, getHowlerPhoto, createHowler, updateHowler, deleteHowler, getSummary,
+  listHowlers, listHowlersPage, getHowlerArchiveEntries, getHowler, getHowlerPhoto, createHowler, updateHowler, deleteHowler, getSummary,
   listPublicHowlers, listPublicHowlersPage, getPublicHowler, getPublicHowlerPhoto,
   getSharedHowler, getSharePath,
 };

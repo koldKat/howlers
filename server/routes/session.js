@@ -179,7 +179,7 @@ function createSessionHandlers({ sseHub }) {
 
   async function exportArchive(req, res) {
     const session = await authenticate(req, res);
-    if (session) sendExport(req, res, session);
+    if (session) return sendExport(req, res, session);
   }
 
   return {
