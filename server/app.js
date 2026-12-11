@@ -35,7 +35,7 @@ function createRequestHandler({ sseHub }) {
       const adminEntry = url.pathname.match(/^\/api\/admin\/entries\/(\d+)$/);
       const adminUser = url.pathname.match(/^\/api\/admin\/users\/(\d+)(?:\/(sessions|lock))?$/);
 
-      if (req.method === 'GET' && url.pathname === '/admin') return admin.handleAdminPage(req, res);
+      if (["GET", "HEAD"].includes(req.method) && ["/admin", "/admin/"].includes(url.pathname)) return admin.handleAdminPage(req, res);
       if (req.method === 'GET' && url.pathname === '/api/admin/stats') return admin.handleAdminStats(req, res);
       if (req.method === 'GET' && url.pathname === '/api/admin/users') return admin.handleAdminUsers(req, res);
       if (req.method === 'GET' && url.pathname === '/api/admin/entries') return admin.handleAdminEntries(req, res);
@@ -120,7 +120,7 @@ function createRequestHandler({ sseHub }) {
       if (req.method === 'GET' && url.pathname === '/robots.txt') return handleRobots(req, res);
       if (req.method === 'GET' && publicPost) return handlePublicPost(req, res, Number(publicPost[1]));
       if (req.method === 'GET' && sharedPost) return handleSharedPost(req, res, sharedPost[1]);
-      if (req.method === 'GET') {
+      if (["GET", "HEAD"].includes(req.method)) {
         let pathname;
         try {
           pathname = decodeURIComponent(url.pathname);

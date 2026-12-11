@@ -4,7 +4,7 @@
 
 Админ панелът е на `http://localhost:3019/admin` или на съответния локален порт, зададен с `PORT`.
 
-Сървърът допуска панела и `/api/admin/*` само при директна заявка през localhost. Заявка със стандартен proxy forwarding header, включително `Forwarded`, `X-Forwarded-*` или `X-Real-IP`, получава `403`, дори когато reverse proxy се свързва с Node.js през localhost.
+Сървърът допуска панела и `/api/admin/*` само при директна заявка през localhost. Заявка със стандартен proxy forwarding header, включително `Forwarded`, `X-Forwarded-*` или `X-Real-IP`, получава `404`, дори когато reverse proxy се свързва с Node.js през localhost.
 
 Това не е роля в потребителската система и няма отделна админ парола. Не публикувай `/admin` и `/api/admin/*` през reverse proxy. Отваряй панела директно на локалния Node.js порт.
 

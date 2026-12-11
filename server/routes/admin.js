@@ -3,6 +3,7 @@
 const db = require('../db');
 const { PROTECTED_ADMIN_USERS } = require('../config');
 const { readBody, send, isLocalhost } = require('../http');
+const { sendNotFoundPage } = require("../not-found");
 const { serveFile } = require('../static');
 const mailer = require('../mailer');
 const domain = require('../../shared/domain');
@@ -10,16 +11,12 @@ const domain = require('../../shared/domain');
 function createAdminHandlers({ sseHub }) {
   function requireLocal(req, res) {
     if (isLocalhost(req)) return true;
-    send(res, 403, { error: 'Забранен достъп.' });
+    send(res, 404, { error: "Страницата не е намерена." });
     return false;
   }
 
   function handleAdminPage(req, res) {
-    if (!isLocalhost(req)) {
-      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Забранен достъп: администрацията е достъпна само от localhost');
-      return;
-    }
+    if (!isLocalhost(req)) return sendNotFoundPage(req, res);
     serveFile(req, res, '/admin.html');
   }
 

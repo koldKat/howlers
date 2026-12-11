@@ -1125,14 +1125,22 @@ async function main() {
   result = await request('/api/admin/stats');
   assert.equal(result.status, 200);
   assert.equal(result.body.totalUsers, 7);
-  result = await request('/api/admin/stats', {
-    headers: { 'X-Forwarded-For': '203.0.113.10' },
-  });
-  assert.equal(result.status, 403);
-  result = await request('/api/admin/stats', {
-    headers: { 'X-Forwarded-Proto': 'https' },
-  });
-  assert.equal(result.status, 403);
+  for (const headers of [{ 'X-Forwarded-For': '203.0.113.10' }, { 'X-Forwarded-Proto': 'https' }]) {
+    const blockedApi = await request('/api/admin/stats', { headers });
+    assert.equal(blockedApi.status, 404);
+    assert.deepEqual(blockedApi.body, { error: 'Страницата не е намерена.' });
+  }
+  for (const target of ['/admin', '/admin/', '/admin.html', '/missing-page', '/posts/999999']) {
+    const missing = await request(target, { raw: true, headers: { 'X-Forwarded-Proto': 'https', Accept: 'text/html' } });
+    assert.equal(missing.status, 404, target);
+    assert.match(missing.headers.get('content-type'), /text\/html/);
+    assert.match(missing.body, /href="\/">← Към Семейни бисери/);
+  }
+  assert.equal((await request('/admin', { raw: true })).status, 200);
+  assert.equal((await request('/css/not-found.css', { raw: true })).status, 200);
+  const adminScript = await request('/js/admin.js', { raw: true, headers: { 'X-Forwarded-Proto': 'https', 'Sec-Fetch-Dest': 'script' } });
+  assert.equal(adminScript.status, 404);
+  assert.match(adminScript.headers.get('content-type'), /text\/plain/);
   result = await request('/api/admin/users');
   assert.equal(result.status, 200);
   const adminUsers = result.body;

@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { sendNotFoundPage } = require("./not-found");
 const db = require('./db');
 const { PORT } = require('./config');
 const { renderInlineContent } = require('./inline-content');
@@ -91,14 +92,9 @@ function renderEntryShell(req, entry, routePath, indexable) {
   return html;
 }
 
-function sendNotFound(res) {
-  res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
-  res.end('<!DOCTYPE html><html lang="bg"><head><meta charset="UTF-8"><title>Записът не е намерен</title><meta name="robots" content="noindex"></head><body>Записът не е намерен.</body></html>');
-}
-
 function handlePublicPost(req, res, id) {
   const entry = db.getPublicHowler(id);
-  if (!entry) return sendNotFound(res);
+  if (!entry) return sendNotFoundPage(req, res);
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(renderEntryShell(req, entry, `/posts/${entry.id}`, true));
 }
@@ -108,7 +104,7 @@ function handleSharedPost(req, res, token) {
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   const entry = db.getSharedHowler(token);
-  if (!entry) return sendNotFound(res);
+  if (!entry) return sendNotFoundPage(req, res);
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(renderEntryShell(req, entry, `/shared/${token}`, false));
 }

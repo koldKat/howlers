@@ -309,7 +309,7 @@ TXT export records the number of attached photos but cannot contain image files.
 
 ### Admin
 
-All admin routes require a direct localhost request. Requests with forwarding headers receive `403`, even when the reverse proxy connects from localhost:
+All admin routes require a direct localhost request. Requests with forwarding headers receive `404`, even when the reverse proxy connects from localhost. Browser requests use the same themed 404 page as missing pages and unavailable posts. Admin API requests return a JSON 404.
 
 - `GET /admin`
 - `GET /api/admin/stats`

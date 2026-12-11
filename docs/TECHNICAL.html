@@ -268,7 +268,7 @@ npm start</code></pre>
 <p>The PDF route does not generate a PDF file on the server. The user selects PDF in the browser print dialog.</p>
 <p>TXT export records the number of attached photos but cannot contain image files. Print/PDF embeds every attached photo and permits a multi-photo card to continue across pages while keeping each image intact. Neither format is a machine-restorable archive of the stored image data.</p>
 <h3>Admin</h3>
-<p>All admin routes require a direct localhost request. Requests with forwarding headers receive <code>403</code>, even when the reverse proxy connects from localhost:</p>
+<p>All admin routes require a direct localhost request. Requests with forwarding headers receive <code>404</code>, even when the reverse proxy connects from localhost. Browser requests use the same themed 404 page as missing pages and unavailable posts. Admin API requests return a JSON 404.</p>
 <ul>
 <li><code>GET /admin</code></li>
 <li><code>GET /api/admin/stats</code></li>
