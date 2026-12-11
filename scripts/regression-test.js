@@ -1135,9 +1135,13 @@ async function main() {
     assert.equal(missing.status, 404, target);
     assert.match(missing.headers.get('content-type'), /text\/html/);
     assert.match(missing.body, /href="\/">← Към Семейни бисери/);
+    assert.match(missing.body, /class="error-art" src="\/icons\/lost-under-the-sofa\.webp"/);
   }
   assert.equal((await request('/admin', { raw: true })).status, 200);
   assert.equal((await request('/css/not-found.css', { raw: true })).status, 200);
+  const errorArt = await request('/icons/lost-under-the-sofa.webp', { raw: true });
+  assert.equal(errorArt.status, 200);
+  assert.equal(errorArt.headers.get('content-type'), 'image/webp');
   const adminScript = await request('/js/admin.js', { raw: true, headers: { 'X-Forwarded-Proto': 'https', 'Sec-Fetch-Dest': 'script' } });
   assert.equal(adminScript.status, 404);
   assert.match(adminScript.headers.get('content-type'), /text\/plain/);

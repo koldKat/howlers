@@ -34,7 +34,9 @@ function sendNotFoundPage(req, res) {
 <html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Страницата не е намерена | Семейни бисери</title><link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/css/not-found.css"></head>
-<body><main><p class="error-code" aria-hidden="true">404</p><h1>Страницата не е намерена</h1>
+<body><main>
+<img class="error-art" src="/icons/lost-under-the-sofa.webp" width="960" height="540" alt="Дете и коте търсят изгубена страница под дивана">
+<p class="error-code">404 · Страницата не е намерена</p><h1>Къде се дяна страницата?</h1>
 <p class="error-message">${message}</p><a href="/">← Към Семейни бисери</a></main></body></html>`);
 }
 

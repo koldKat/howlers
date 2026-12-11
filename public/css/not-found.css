@@ -15,24 +15,31 @@ body {
 }
 main {
   box-sizing: border-box;
-  width: min(100%, 33rem);
-  padding: clamp(1.25rem, 6vw, 2.5rem);
-  border: 2px solid #e6ad58;
+  width: min(100%, 38rem);
+  padding: clamp(0.65rem, 3vw, 1.15rem) clamp(0.65rem, 3vw, 1.15rem) 1.4rem;
+  border: 1px solid #e6ad58;
   border-radius: 1.25rem;
   background: #fff9ef;
   box-shadow: 0 15px 40px #43519333;
   text-align: center;
 }
+.error-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto 1rem;
+  border-radius: 0.75rem;
+}
 .error-code {
   margin: 0;
-  color: #9c4a0d;
-  font-size: clamp(3.25rem, 16vw, 6rem);
-  font-weight: 800;
-  line-height: 1;
+  color: #8a470f;
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 h1 {
-  margin: 0.6rem 0;
-  font-size: clamp(1.25rem, 5vw, 1.8rem);
+  margin: 0.5rem 0 0.65rem;
+  font-size: clamp(1.3rem, 5vw, 2rem);
+  line-height: 1.2;
 }
 .error-message {
   margin: 0 auto 1.4rem;
